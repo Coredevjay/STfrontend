@@ -2,10 +2,7 @@ import type { StorybookConfig } from '@storybook/nextjs';
 
 const config: StorybookConfig = {
   stories: ['../src/components/**/*.stories.tsx'],
-  addons: [
-    '@storybook/addon-links',
-    '@storybook/addon-actions',
-  ],
+  addons: [],
   framework: {
     name: '@storybook/nextjs',
     options: {},

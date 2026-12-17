@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ShoppingBag, X, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
 import { useCartStore } from '@/lib/hooks/use-cart-store';
@@ -164,10 +165,13 @@ function ShoppingCartContent({ isOpen = true, onClose }: ShoppingCartProps) {
               >
                 {/* Thumbnail */}
                 {item.course.thumbnailUrl ? (
-                  <img
+                  <Image
                     src={item.course.thumbnailUrl}
                     alt={`${item.course.title} course thumbnail`}
+                    width={64}
+                    height={64}
                     className="w-16 h-16 object-cover rounded-md flex-shrink-0"
+                    sizes="64px"
                   />
                 ) : (
                   <div className="w-16 h-16 bg-gradient-to-br from-saffron-100 to-saffron-200 rounded-md flex items-center justify-center flex-shrink-0">
