@@ -13,6 +13,7 @@ import {
 } from '@/components/skeletons';
 import { enrollmentsApi, coursesApi, usersApi } from '@/lib/api/services';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
+import { recommendCourses } from '@/lib/recommendations';
 import type { Course } from '@/types';
 import Link from 'next/link';
 
@@ -83,9 +84,15 @@ function CourseGridSection() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    coursesApi
-      .list({ limit: 6 })
-      .then((res) => setCourses(res.data))
+    Promise.all([
+      coursesApi.list({ limit: 24 }),
+      enrollmentsApi.getMy(1, 50).catch(() => null),
+    ])
+      .then(([catalogue, enrollments]) =>
+        setCourses(
+          recommendCourses(catalogue.data, enrollments?.data ?? [], { limit: 6 }),
+        ),
+      )
       .catch(() => setCourses([]))
       .finally(() => setLoading(false));
   }, []);
