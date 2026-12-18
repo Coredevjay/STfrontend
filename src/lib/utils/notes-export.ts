@@ -1,11 +1,13 @@
 import { formatDuration } from './index';
 
+/** A lecture note as it is included in an export. */
 export interface ExportableNote {
   timestamp: number; // seconds
   text: string;
   createdAt: string; // ISO string
 }
 
+/** Optional course and lecture titles shown in the exported document and its filename. */
 export interface NotesExportMeta {
   courseTitle?: string;
   lectureTitle?: string;
@@ -29,6 +31,10 @@ const slugify = (value: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
 
+/**
+ * Build a download filename such as `notes-intro-to-tailoring-lesson-1.md`. The title is
+ * slugified and truncated to 60 characters; `fallback` is used when no titles are given.
+ */
 export const notesFilename = (
   meta: NotesExportMeta,
   fallback: string,
@@ -52,6 +58,7 @@ export const notesToMarkdown = (notes: ExportableNote[], meta: NotesExportMeta =
   return lines.join('\n');
 };
 
+/** Trigger a client-side download of `markdown` as `filename` (UTF-8 `text/markdown`). */
 export const downloadMarkdown = (filename: string, markdown: string): void => {
   const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
   const url = URL.createObjectURL(blob);
