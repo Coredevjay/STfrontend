@@ -167,6 +167,10 @@ MIT
 
 Next.js generates `/robots.txt` from `src/app/robots.ts` using the App Router Metadata API. Public routes (`/`, `/courses`, `/categories/*`, `/about`, `/teach`, and `/teams`) are allowed; dashboard, checkout, API, authentication, and Next.js internal paths are disallowed. The generated file advertises `https://sorobanlard.com/sitemap.xml`.
 
+## Sitemap
+
+`src/app/sitemap.ts` generates `/sitemap.xml` at request time (revalidated hourly) from the static routes in `PUBLIC_ROUTES` (`src/lib/seo.ts`), every category as `/categories/[slug]`, and every published course as `/courses/[id]`. If the API is unreachable, categories and courses are omitted and the static routes are still served. Set `NEXT_PUBLIC_SITE_URL` per environment so the URLs point at the right origin. Tests: `src/app/sitemap.test.ts`.
+
 ## Handsoff notes
 
 <!-- handsoff-issue-43 -->
