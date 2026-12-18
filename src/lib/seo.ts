@@ -77,6 +77,10 @@ type PageSeo = {
   type?: 'website' | 'article';
   /** Emits `noindex, follow`: keep the page out of results but still crawl its links. */
   noIndex?: boolean;
+  keywords?: string[];
+  authors?: Array<{ name: string }>;
+  publishedTime?: string;
+  modifiedTime?: string;
 };
 
 /**
@@ -91,6 +95,10 @@ export function buildMetadata({
   images,
   type = 'website',
   noIndex = false,
+  keywords,
+  authors,
+  publishedTime,
+  modifiedTime,
 }: PageSeo): Metadata {
   const url = absoluteUrl(path);
   const resolvedDescription = description ?? siteConfig.description;
@@ -99,6 +107,8 @@ export function buildMetadata({
   return {
     ...(title ? { title } : {}),
     description: resolvedDescription,
+    ...(keywords ? { keywords } : {}),
+    ...(authors ? { authors } : {}),
     alternates: { canonical: url },
     openGraph: {
       type,
@@ -108,6 +118,8 @@ export function buildMetadata({
       description: resolvedDescription,
       locale: 'en_US',
       ...(images ? { images } : {}),
+      ...(publishedTime ? { publishedTime } : {}),
+      ...(modifiedTime ? { modifiedTime } : {}),
     },
     twitter: {
       card: 'summary_large_image',

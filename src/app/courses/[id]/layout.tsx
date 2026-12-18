@@ -33,6 +33,18 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     description,
     path: `/courses/${course.id}`,
     type: 'article',
+    keywords: [
+      course.title,
+      course.category,
+      course.level,
+      course.language,
+      'online course',
+      siteConfig.name,
+    ].filter((value): value is string => Boolean(value)),
+    authors: course.instructor?.name ? [{ name: course.instructor.name }] : undefined,
+    publishedTime: course.createdAt,
+    modifiedTime: course.updatedAt,
+    images: course.thumbnailUrl ? [course.thumbnailUrl] : undefined,
     // og:image / twitter:image come from the sibling opengraph-image.tsx, which
     // takes precedence over metadata images and renders a card for every course
     // (thumbnailUrl is frequently null).
