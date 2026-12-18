@@ -72,6 +72,8 @@ For the contract ID, network, and wallet settings, see [docs/stellar-integration
 
 To deploy to production, see [docs/deployment.md](docs/deployment.md).
 
+To integrate with the backend API (base URL, auth, retries, endpoints), see [docs/api-integration.md](docs/api-integration.md).
+
 ---
 
 ## Testing
