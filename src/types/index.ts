@@ -83,6 +83,16 @@ export interface CourseModule {
   lessons: Lesson[];
 }
 
+export interface CourseTestimonial {
+  id: string;
+  name: string;
+  role: string;
+  quote: string;
+  /** 1–5 integer star rating */
+  rating: number;
+  avatarUrl?: string | null;
+}
+
 export interface Course {
   id: string;
   instructorAddress: string;
@@ -115,6 +125,7 @@ export interface Course {
   _count: { enrollments: number };
   rating?: number;
   reviewCount?: number;
+  testimonials?: CourseTestimonial[];
   originalPrice?: number;
   badge?: "bestseller" | "new" | "hot";
 }
