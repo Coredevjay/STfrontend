@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { coursesApi } from '@/lib/api/services';
 import { formatUsdc, courseTotalMins } from '@/lib/utils';
 import type { Course } from '@/types';
@@ -65,9 +66,11 @@ export default async function CoursePage({ params }: Props) {
           <div className="space-y-6">
             <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-saffron-100 to-saffron-200 aspect-video">
               {course.thumbnailUrl ? (
-                <img
+                <Image
                   src={course.thumbnailUrl}
                   alt={course.title}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 66vw"
                   className="h-full w-full object-cover"
                 />
               ) : (
