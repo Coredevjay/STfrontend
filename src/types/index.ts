@@ -253,6 +253,8 @@ export interface Review {
   helpfulVotes: number;
   /** Whether the current viewer has voted this helpful */
   viewerVoted?: boolean;
+  /** Whether the current viewer authored this review — powers the edit form */
+  isViewerAuthor?: boolean;
   /** Optional instructor reply nested under this review */
   instructorReply?: InstructorReply;
 }

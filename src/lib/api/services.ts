@@ -16,6 +16,7 @@ import type {
   Gift,
   LeaderboardPeriod,
   LeaderboardResponse,
+  Review,
 } from "@/types";
 
 const isBrowser = typeof window !== "undefined";
@@ -223,6 +224,30 @@ export const enrollmentsApi = {
     } catch {
       return false;
     }
+  },
+};
+
+// ----------------------------------------------------------
+// Reviews
+// ----------------------------------------------------------
+export const reviewsApi = {
+  listByCourse: async (courseId: string): Promise<Review[]> => {
+    const { data } = await apiClient.get<ApiResponse<Review[]>>(
+      `/courses/${courseId}/reviews`,
+    );
+    return data.data;
+  },
+
+  // Upsert: creates the viewer's review or updates it if one already exists.
+  submit: async (
+    courseId: string,
+    payload: { rating: number; text: string },
+  ): Promise<Review> => {
+    const { data } = await apiClient.put<ApiResponse<Review>>(
+      `/courses/${courseId}/reviews/me`,
+      payload,
+    );
+    return data.data;
   },
 };
 
