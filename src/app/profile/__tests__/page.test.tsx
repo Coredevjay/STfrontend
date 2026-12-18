@@ -95,6 +95,15 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('Saved')).toBeInTheDocument();
   });
 
+  it('renders the learning streak tracker', async () => {
+    getMeMock.mockResolvedValue(baseUser as any);
+
+    render(<ProfilePage />);
+
+    await screen.findByDisplayValue('Ada Lovelace');
+    expect(await screen.findByText('Learning Streak')).toBeInTheDocument();
+  });
+
   it('renders the error banner when getMe rejects', async () => {
     getMeMock.mockRejectedValue(new Error('Failed to load profile'));
 
