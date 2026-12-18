@@ -17,6 +17,7 @@ import {
 import { announcementsApi, usersApi } from "@/lib/api/services";
 import { formatDate } from "@/lib/utils";
 import type { Announcement, Course } from "@/types";
+import { useToast } from "@/lib/hooks/use-toast";
 
 const announcementSchema = z.object({
   courseId: z.string().min(1, "Choose a course to announce to."),
@@ -49,6 +50,7 @@ function toDateTimeInput(value?: string | null) {
 }
 
 export default function InstructorAnnouncementsPage() {
+  const toast = useToast();
   const [courses, setCourses] = useState<Course[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(true);
@@ -58,6 +60,7 @@ export default function InstructorAnnouncementsPage() {
   const [scheduledFor, setScheduledFor] = useState("");
   const [activeTab, setActiveTab] = useState<AnnouncementStatus>("published");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Announcement | null>(null);
   const {
     register,
     handleSubmit,
@@ -193,12 +196,13 @@ export default function InstructorAnnouncementsPage() {
   };
 
   const deleteAnnouncement = async (announcement: Announcement) => {
-    if (
-      !window.confirm(
-        `Delete “${announcement.subject}”? This cannot be undone.`,
-      )
-    )
-      return;
+    setPendingDelete(announcement);
+  };
+
+  const confirmDeleteAnnouncement = async () => {
+    if (!pendingDelete) return;
+    const announcement = pendingDelete;
+    setPendingDelete(null);
     setSubmitting(true);
     try {
       await announcementsApi.remove(announcement.id);
@@ -207,9 +211,11 @@ export default function InstructorAnnouncementsPage() {
       );
       if (editingId === announcement.id) clearComposer();
       setFeedback("Announcement deleted.");
+      toast.success({ title: "Announcement deleted" });
     } catch (error) {
       console.error(error);
       setFeedback("We could not delete this announcement right now.");
+      toast.error({ title: "Could not delete announcement" });
     } finally {
       setSubmitting(false);
     }
@@ -376,6 +382,43 @@ export default function InstructorAnnouncementsPage() {
                   {submitting ? "Saving..." : "Publish now"}
                 </button>
               </div>
+              {pendingDelete && (
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="delete-announcement-title"
+                  className="fixed inset-0 z-[90] flex items-center justify-center bg-ink-950/50 p-4"
+                  onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setPendingDelete(null);
+                  }}
+                >
+                  <div className="w-full max-w-sm rounded-2xl border border-ink-100 bg-white p-6 shadow-xl">
+                    <h2 id="delete-announcement-title" className="font-display text-lg font-semibold text-ink-900">
+                      Delete announcement?
+                    </h2>
+                    <p className="mt-2 text-sm text-ink-600">
+                      “{pendingDelete.subject}” will be permanently removed.
+                    </p>
+                    <div className="mt-5 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPendingDelete(null)}
+                        className="min-h-11 rounded-xl border border-ink-200 px-4 text-sm font-medium text-ink-700"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void confirmDeleteAnnouncement()}
+                        disabled={submitting}
+                        className="min-h-11 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white disabled:opacity-60"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </form>
         </div>
