@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   useSearchStore,
   durationToBucket,
+  normalizeSearchText,
   isEmptySnapshot,
   MAX_RECENT_SEARCHES,
   DEFAULT_PRICE_RANGE,
@@ -26,6 +27,21 @@ describe('use-search-store', () => {
 
   afterEach(() => {
     localStorage.clear();
+  });
+
+  describe('normalizeSearchText', () => {
+    it('strips diacritics so accented and plain forms match', () => {
+      expect(normalizeSearchText('Café')).toBe('cafe');
+      expect(normalizeSearchText('Crème Brûlée')).toBe('creme brulee');
+    });
+
+    it('lowercases and leaves unaccented text unchanged', () => {
+      expect(normalizeSearchText('Makeup Artistry')).toBe('makeup artistry');
+    });
+
+    it('lets an unaccented query match accented course text', () => {
+      expect(normalizeSearchText('Pâtisserie 101').includes(normalizeSearchText('patisserie'))).toBe(true);
+    });
   });
 
   describe('durationToBucket', () => {
