@@ -74,6 +74,9 @@ For the contract ID, network, and wallet settings, see [docs/stellar-integration
 
 ## Testing
 
+The testing strategy, file conventions, and CI mapping are documented in
+[docs/testing.md](docs/testing.md).
+
 ### Unit & Component Tests (Vitest)
 
 ```bash
