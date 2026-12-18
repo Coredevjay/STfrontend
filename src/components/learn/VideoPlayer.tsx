@@ -30,6 +30,10 @@ interface VideoPlayerProps {
   autoplay?: boolean;
   /** Called when the user toggles the autoplay switch in the controls */
   onAutoplayChange?: (enabled: boolean) => void;
+  /** Whether loop mode is initially enabled (repeats the current section) */
+  loop?: boolean;
+  /** Called when the user toggles the loop switch in the controls */
+  onLoopChange?: (enabled: boolean) => void;
   /** Class name applied to the outermost wrapper */
   className?: string;
 }
@@ -54,6 +58,8 @@ const VideoPlayerInner = forwardRef<
   onEnded,
   autoplay = false,
   onAutoplayChange,
+  loop: loopProp = false,
+  onLoopChange,
   className = '',
 }, ref) {
   // ── Refs ──────────────────────────────────────────────────────
@@ -76,6 +82,7 @@ const VideoPlayerInner = forwardRef<
     if (typeof window === 'undefined') return false;
     return window.sessionStorage.getItem(CAPTIONS_STORAGE_KEY) === 'true';
   });
+  const [loop,         setLoop]         = useState(loopProp);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [buffering,    setBuffering]    = useState(false);
   const [showControls, setShowControls] = useState(true);
@@ -320,9 +327,22 @@ const VideoPlayerInner = forwardRef<
   }, [onComplete]);
 
   const handleEnded = useCallback(() => {
+    const vid = videoRef.current;
+    if (loop && vid) {
+      // Repeat the current section from the start instead of ending.
+      vid.currentTime = 0;
+      setCurrentTime(0);
+      void vid.play();
+      return;
+    }
     setPlaying(false);
     onEnded?.();
-  }, [onEnded]);
+  }, [loop, onEnded]);
+
+  const handleLoopChange = useCallback((enabled: boolean) => {
+    setLoop(enabled);
+    onLoopChange?.(enabled);
+  }, [onLoopChange]);
 
   const handlePlay = useCallback(() => {
     setPlaying(true);
