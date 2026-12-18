@@ -93,6 +93,12 @@ export interface CourseTestimonial {
   avatarUrl?: string | null;
 }
 
+/** A course a student should complete or be enrolled in before taking another course */
+export interface CoursePrerequisite {
+  id: string;
+  title: string;
+}
+
 export interface Course {
   id: string;
   instructorAddress: string;
@@ -126,6 +132,7 @@ export interface Course {
   rating?: number;
   reviewCount?: number;
   testimonials?: CourseTestimonial[];
+  prerequisites?: CoursePrerequisite[];
   originalPrice?: number;
   badge?: "bestseller" | "new" | "hot";
 }
