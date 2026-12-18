@@ -68,11 +68,14 @@ npm run dev                   # → http://localhost:3001
 
 Install [Freighter](https://freighter.app) and switch it to Testnet.
 
-For the contract ID, network, and wallet settings, see [docs/stellar-integration.md](docs/stellar-integration.md).
+For every environment variable and its default, see [docs/configuration.md](docs/configuration.md). For the contract ID, network, and wallet settings, see [docs/stellar-integration.md](docs/stellar-integration.md).
 
 ---
 
 ## Testing
+
+The testing strategy, file conventions, and CI mapping are documented in
+[docs/testing.md](docs/testing.md).
 
 ### Unit & Component Tests (Vitest)
 
