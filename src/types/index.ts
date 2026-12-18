@@ -35,6 +35,12 @@ export interface QuizQuestion {
   explanation?: string;
 }
 
+/** A skill tag on a student's profile and how many peers have endorsed it */
+export interface UserSkill {
+  name: string;
+  endorsementCount: number;
+}
+
 export interface User {
   id: string;
   stellarAddress: string;
@@ -45,6 +51,7 @@ export interface User {
   role: UserRole;
   isVerified: boolean;
   createdAt: string;
+  skills?: UserSkill[];
 }
 
 /** Available quality levels for a lesson's video */
