@@ -169,6 +169,7 @@ export const enrollmentsApi = {
     courseId: string;
     txHash: string;
     amountPaid: number;
+    referralCode?: string;
   }): Promise<Enrollment> => {
     const { data } = await apiClient.post<ApiResponse<Enrollment>>(
       "/enrollments",

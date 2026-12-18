@@ -17,6 +17,7 @@ import {
 } from '@/lib/utils';
 import type { Course, Enrollment } from '@/types';
 import { Breadcrumb } from '@/components/ui';
+import { clearReferralCode, getStoredReferralCode } from '@/lib/referral';
 
 const USDC_ADDRESS = process.env.NEXT_PUBLIC_USDC_ADDRESS!;
 
@@ -57,7 +58,9 @@ export default function CourseDetailPage() {
         courseId: id,
         txHash,
         amountPaid: course.price,
+        referralCode: getStoredReferralCode(),
       });
+      clearReferralCode();
 
       router.push(`/dashboard/courses/${id}/learn`);
     } catch (err: any) {
