@@ -31,7 +31,8 @@ export function WishlistButton({ courseId, className }: WishlistButtonProps) {
           isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-gray-400',
         )}
       />
-      {isWishlisted ? 'Saved to wishlist' : 'Save to wishlist'}
+      {/* Constant name: aria-pressed carries the state, so screen readers announce "Save to wishlist, toggle button, pressed" rather than a changing label. */}
+      Save to wishlist
     </button>
   );
 }
