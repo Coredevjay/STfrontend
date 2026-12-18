@@ -74,6 +74,10 @@ To deploy to production, see [docs/deployment.md](docs/deployment.md).
 
 To integrate with the backend API (base URL, auth, retries, endpoints), see [docs/api-integration.md](docs/api-integration.md).
 
+If something does not work, see [docs/troubleshooting.md](docs/troubleshooting.md).
+
+For how routes, layouts, metadata, and server/client components are organised under `src/app/`, see [docs/app-router.md](docs/app-router.md).
+
 ---
 
 ## Testing

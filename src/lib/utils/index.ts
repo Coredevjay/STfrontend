@@ -3,11 +3,17 @@ import { twMerge } from 'tailwind-merge';
 import { format, formatDistanceToNow } from 'date-fns';
 import type { CourseStatus } from '@/types';
 
+/** Merge conditional class names (clsx) and resolve Tailwind conflicts (tailwind-merge). */
 export const cn = (...i: ClassValue[]) => twMerge(clsx(i));
 
+/**
+ * Shorten a Stellar address to its first `chars + 1` and last `chars` characters,
+ * e.g. `GABCD...WXYZ`. Returns an empty string for an empty address.
+ */
 export const shortAddress = (a: string, chars = 4) =>
   a ? `${a.slice(0, chars + 1)}...${a.slice(-chars)}` : '';
 
+/** Copy text to the system clipboard. Resolves when the browser accepts the write. */
 export const copyToClipboard = (text: string) => navigator.clipboard.writeText(text);
 
 /** Convert USDC price (already in human-readable form from backend) to display string */
@@ -34,7 +40,9 @@ export const usdcToStroops = (usdc: number | string): bigint => {
   return BigInt(whole) * stroopsPerUsdc + BigInt(fraction.padEnd(7, '0').slice(0, 7));
 };
 
+/** Format an ISO date string as `MMM d, yyyy` (e.g. `Jan 5, 2026`). Returns '—' for null. */
 export const formatDate    = (d: string | null) => d ? format(new Date(d), 'MMM d, yyyy') : '—';
+/** Format an ISO date string relative to now (e.g. `3 days ago`). Returns '—' for null. */
 export const timeAgo       = (d: string | null) => d ? formatDistanceToNow(new Date(d), { addSuffix: true }) : '—';
 
 /** Format seconds into mm:ss or h:mm:ss */
@@ -67,6 +75,7 @@ export const courseStatusBadge = (status: CourseStatus): string => {
   return map[status] ?? 'badge';
 };
 
+/** Map a course level (Beginner, Intermediate, Advanced) to its chip CSS class. Falls back to `badge`. */
 export const levelChip = (level: string): string => {
   const map: Record<string, string> = {
     Beginner:     'chip-beginner',
