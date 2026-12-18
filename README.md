@@ -70,6 +70,8 @@ Install [Freighter](https://freighter.app) and switch it to Testnet.
 
 For the contract ID, network, and wallet settings, see [docs/stellar-integration.md](docs/stellar-integration.md).
 
+To deploy to production, see [docs/deployment.md](docs/deployment.md).
+
 ---
 
 ## Testing
