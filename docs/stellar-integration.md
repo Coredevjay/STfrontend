@@ -21,7 +21,7 @@ Copy `.env.example` to `.env.local` and fill in the values. `.env.local` is git-
 | `NEXT_PUBLIC_SITE_URL` | No | Canonical URL for SEO metadata (`src/lib/seo.ts`). Defaults to `https://sorobanlard.com`. Not used by the Stellar code. |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | No | Stripe publishable key (`src/lib/stripe/client.ts`). When unset, card payments are disabled. Not used by the Stellar code. |
 | `NEXT_PUBLIC_PLATFORM_NAME` | No | Listed in `.env.example`, but no code in `src/` reads it at this commit. |
-| `NEXT_PUBLIC_TWITTER_HANDLE` | No | Read by `src/lib/seo.ts` but missing from `.env.example`. It sets the Twitter handle in SEO metadata. |
+| `NEXT_PUBLIC_TWITTER_HANDLE` | No | Sets the Twitter handle in SEO metadata (`src/lib/seo.ts`). Not used by the Stellar code. See [configuration.md](configuration.md). |
 
 ## Network configuration
 
