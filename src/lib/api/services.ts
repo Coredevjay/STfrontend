@@ -207,6 +207,19 @@ export const enrollmentsApi = {
 };
 
 // ----------------------------------------------------------
+// Enrollment codes (gift / access codes redeemed by students)
+// ----------------------------------------------------------
+export const enrollmentCodesApi = {
+  redeem: async (code: string): Promise<Enrollment> => {
+    const { data } = await apiClient.post<ApiResponse<Enrollment>>(
+      "/enrollment-codes/redeem",
+      { code },
+    );
+    return data.data;
+  },
+};
+
+// ----------------------------------------------------------
 // Lessons
 // ----------------------------------------------------------
 export const lessonsApi = {
