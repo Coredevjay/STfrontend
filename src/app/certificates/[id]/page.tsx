@@ -159,6 +159,16 @@ export default async function CertificateVerifyPage({ params }: Props) {
                 ))}
               </div>
 
+              <div className="border-t border-ink-100 pt-6 mb-6">
+                <p className="text-xs text-ink-400 text-center mb-3">Share this certificate</p>
+                <SocialShare
+                  url={`https://sorobanlard.app/certificates/${params.id}`}
+                  courseTitle={cert.courseTitle}
+                  size="sm"
+                  variant="label"
+                />
+              </div>
+
               <div className="text-center">
                 <p className="text-xs text-ink-400 mb-2">
                   This certificate is permanently recorded on the Stellar blockchain and cannot be forged.
