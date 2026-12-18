@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings, Repeat,
+  Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings, Repeat, Bookmark,
 } from 'lucide-react';
 import { cn, formatDuration } from '@/lib/utils';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
@@ -34,6 +34,10 @@ interface VideoControlsProps {
   loop: boolean;
   /** Called when the user toggles the loop switch */
   onLoopChange: (enabled: boolean) => void;
+  /** Whether the current video is bookmarked as watch later */
+  watchLater: boolean;
+  /** Called when the user toggles the watch later bookmark */
+  onWatchLaterToggle: () => void;
   /** Currently active quality level */
   quality: VideoQualityLevel;
   /** Map of available quality URLs — keys that are present become selectable */
