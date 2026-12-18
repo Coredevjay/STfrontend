@@ -18,6 +18,8 @@ This is **Repo 3 of 3** in the SorobanLard project:
 |---|---|---|
 | `/` | — | Public course marketplace with search and category filters |
 | `/auth/login` | — | Freighter wallet connect with student/instructor role selection |
+| `/signup` | — | Email signup; sends a verification link (no session until verified) |
+| `/verify-email?token=…` | — | Consumes the emailed token to activate the account |
 | `/dashboard/courses` | ✓ | Student: enrolled courses. Instructor: redirects to instructor dashboard |
 | `/dashboard/courses/:id` | — | Course detail page — overview, curriculum, enroll button |
 | `/dashboard/courses/:id/learn` | ✓ | Video player with lesson sidebar, progress tracking, completion |
