@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import CourseCalendar from '@/components/dashboard/CourseCalendar';
+import CourseDeadlines from '@/components/dashboard/CourseDeadlines';
 import { enrollmentsApi } from '@/lib/api/services';
 import type { Enrollment } from '@/types';
 
@@ -28,7 +29,12 @@ export default function CalendarPage() {
           <Loader2 className="w-6 h-6 text-saffron-500 animate-spin" />
         </div>
       ) : (
-        <CourseCalendar enrollments={enrollments} />
+        <>
+          <CourseCalendar enrollments={enrollments} />
+          <div className="mt-6">
+            <CourseDeadlines enrollments={enrollments} />
+          </div>
+        </>
       )}
     </div>
   );
