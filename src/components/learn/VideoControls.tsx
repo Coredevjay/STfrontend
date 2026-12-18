@@ -26,6 +26,12 @@ interface VideoControlsProps {
   subtitlesOn: boolean;
   isFullscreen: boolean;
   hasCaptions: boolean;
+  /** Available caption tracks (label + language) */
+  captionTracks?: CaptionTrackOption[];
+  /** Currently selected caption track language */
+  activeCaptionLang?: string;
+  /** Called when the user picks a caption track */
+  onCaptionTrackChange?: (lang: string) => void;
   /** Whether autoplay is currently enabled */
   autoplay: boolean;
   /** Called when the user toggles the autoplay switch */
