@@ -495,8 +495,9 @@ export const notificationsApi = {
         item.id === id ? { ...item, read: true } : item,
       );
       writeStorage(NOTIFICATIONS_STORAGE_KEY, updated);
-      emitNotificationsUpdated();
     }
+    // Emit on success too, so listeners (e.g. the TopBar badge) re-fetch the count.
+    emitNotificationsUpdated();
   },
   markAllRead: async () => {
     try {
@@ -508,8 +509,8 @@ export const notificationsApi = {
       );
       const updated = stored.map((item) => ({ ...item, read: true }));
       writeStorage(NOTIFICATIONS_STORAGE_KEY, updated);
-      emitNotificationsUpdated();
     }
+    emitNotificationsUpdated();
   },
 };
 
