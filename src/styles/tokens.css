@@ -37,7 +37,7 @@
   --color-text-on-inverse: var(--color-brand-white);
 
   --color-border-default: #d3d0f2;
-  --color-border-strong: #b3addf;
+  --color-border-strong: #7f77c4;
   --color-focus-ring: var(--color-brand-primary);
 
   /* --------------------------------------------------------------------------
@@ -55,6 +55,14 @@
    * - #26215C on #EEEDFE -> 12.50:1
    * - #4A42B8 on #EEEDFE -> 6.58:1
    * - #FFFFFF on #4A42B8 -> 5.91:1
+   *
+   * WCAG 2.1 AA non-text contrast (UI component boundaries >= 3:1)
+   * - #7F77C4 on #FFFFFF -> 3.93:1 (light border-strong)
+   * - #7F77C4 on #F8F8FF -> 3.72:1 (light border-strong on bg-surface)
+   * - #7F77C4 on #EEEDFE -> 3.41:1 (light border-strong on bg-subtle)
+   * - #6E66B8 on #0F0E1A -> 3.89:1 (dark border-strong on bg-page)
+   * - #6E66B8 on #16131F -> 3.71:1 (dark border-strong on bg-surface)
+   * - #6E66B8 on #1E1A2F -> 3.42:1 (dark border-strong on bg-subtle)
    * -------------------------------------------------------------------------- */
 
   /* --------------------------------------------------------------------------
@@ -209,7 +217,7 @@
   --color-text-on-inverse: #0f0e1a;
 
   --color-border-default: #2a2541;
-  --color-border-strong: #3d3660;
+  --color-border-strong: #6e66b8;
   --color-focus-ring: #9c93ff;
 
   /* Celebration / confetti — brighter variants for dark backgrounds */
