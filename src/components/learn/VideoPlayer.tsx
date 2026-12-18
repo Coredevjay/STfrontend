@@ -42,6 +42,7 @@ interface VideoPlayerProps {
 const AUTOSAVE_INTERVAL_MS  = 30_000; // save every 30 s
 const COMPLETION_THRESHOLD  = 0.95;   // 95 %
 const CAPTIONS_STORAGE_KEY = 'sorobanlard-captions-enabled';
+const CONTROLS_HIDE_DELAY_MS = 5_000; // hide controls after 5 s of inactivity
 
 // ── Component ─────────────────────────────────────────────────────
 const VideoPlayerInner = forwardRef<
@@ -216,7 +217,7 @@ const VideoPlayerInner = forwardRef<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Auto-hide controls after 3 s of inactivity ───────────────
+  // ── Auto-hide controls after 5 s of inactivity ───────────────
   const resetControlsTimer = useCallback(() => {
     setShowControls(true);
     if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
@@ -224,7 +225,7 @@ const VideoPlayerInner = forwardRef<
       if (videoRef.current && !videoRef.current.paused) {
         setShowControls(false);
       }
-    }, 3000);
+    }, CONTROLS_HIDE_DELAY_MS);
   }, []);
 
   useEffect(() => () => {
@@ -362,7 +363,14 @@ const VideoPlayerInner = forwardRef<
       ref={wrapperRef}
       className={`relative group bg-black rounded-lg overflow-hidden ${className}`}
       onMouseMove={resetControlsTimer}
-      onMouseLeave={() => setShowControls(false)}
+      onMouseLeave={() => {
+        if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
+        controlsTimerRef.current = setTimeout(() => {
+          if (videoRef.current && !videoRef.current.paused) {
+            setShowControls(false);
+          }
+        }, CONTROLS_HIDE_DELAY_MS);
+      }}
     >
       <video
         ref={videoRef}
