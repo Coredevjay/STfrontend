@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
   CheckCircle2, Circle, ChevronDown, ChevronRight, Loader2, ArrowLeft,
@@ -16,6 +16,12 @@ import { AutoplayCountdown } from '@/components/learn/AutoplayCountdown';
 import NotesPanel from '@/components/learn/NotesPanel';
 import { QuizComponent } from '@/components/learn/QuizComponent';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
+import {
+  getOfflineCourse,
+  isCourseDownloaded,
+  removeOfflineCourse,
+  saveOfflineCourse,
+} from '@/lib/offline-lessons';
 import type { Course, Enrollment, Lesson } from '@/types';
 
 // ── Dynamic import: heavy client-only video player ─────────────────────────
@@ -33,7 +39,7 @@ const VideoPlayer = dynamic(
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const AUTOPLAY_STORAGE_KEY = 'sorobanlard:autoplay';
-type SidebarTab = 'lessons' | 'notes' | 'qa';
+type SidebarTab = 'lessons' | 'notes' | 'qa' | 'resources';
 
 export default function LearnPage() {
   const { id } = useParams<{ id: string }>();
@@ -50,6 +56,8 @@ export default function LearnPage() {
   const [marking, setMarking] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("lessons");
   const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
 
   // ── Autoplay state ───────────────────────────────────────────────────────
   const [autoplay, setAutoplay] = useState<boolean>(() => {
@@ -108,12 +116,22 @@ export default function LearnPage() {
     setShowCountdown(false);
   }, []);
 
-  // ── Initial data load ────────────────────────────────────────────────────
+  // ── Online / offline tracking ────────────────────────────────────────────
   useEffect(() => {
-    Promise.all([
-      coursesApi.get(id),
-      enrollmentsApi.get(id),
-    ]).then(([c, e]) => {
+    setIsOnline(navigator.onLine);
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  // ── Initial data load (falls back to the downloaded copy when offline) ───
+  useEffect(() => {
+    const applyCourseData = (c: Course, e: Enrollment) => {
       setCourse(c);
       setEnrollment(e);
       // Open first module by default
@@ -126,11 +144,39 @@ export default function LearnPage() {
       const first = allLessons.find((l) => !completedIds.has(l.id)) ?? allLessons[0];
       const requestedLesson = allLessons.find((lesson) => lesson.id === requestedLessonId);
       if (requestedLesson || first) setActiveLesson(requestedLesson ?? first);
+    };
+
+    Promise.all([
+      coursesApi.get(id),
+      enrollmentsApi.get(id),
+    ]).then(([c, e]) => {
+      // Keep a downloaded copy up to date while online
+      if (isCourseDownloaded(id)) saveOfflineCourse(id, c, e);
+      setDownloaded(isCourseDownloaded(id));
+      applyCourseData(c, e);
     })
-    .catch(console.error)
+    .catch(() => {
+      const snapshot = getOfflineCourse(id);
+      if (!snapshot) {
+        console.error('Failed to load course and no offline copy is available');
+        return;
+      }
+      setDownloaded(true);
+      applyCourseData(snapshot.course, snapshot.enrollment);
+    })
     .finally(() => setLoading(false));
 
   }, [id, requestedLessonId]);
+
+  const handleToggleDownload = () => {
+    if (!course || !enrollment) return;
+    if (downloaded) {
+      removeOfflineCourse(id);
+      setDownloaded(false);
+      return;
+    }
+    setDownloaded(saveOfflineCourse(id, course, enrollment));
+  };
 
   // ── Course completion detection ──────────────────────────────────────────
   useEffect(() => {
@@ -225,6 +271,25 @@ export default function LearnPage() {
             Back
           </Link>
           <span className="text-sm font-medium text-ink-900">{course.title}</span>
+          <button
+            type="button"
+            onClick={handleToggleDownload}
+            disabled={!enrollment}
+            className="ml-auto flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-ink-600 transition-colors hover:bg-ink-50 disabled:opacity-50"
+            aria-pressed={downloaded}
+          >
+            {downloaded ? (
+              <>
+                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                Downloaded
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4" />
+                Download for offline
+              </>
+            )}
+          </button>
         </div>
 
         {activeLesson ? (
@@ -240,7 +305,8 @@ export default function LearnPage() {
               <h1 className="text-lg font-semibold text-ink-900">{activeLesson.title}</h1>
               <button
                 onClick={handleMarkComplete}
-                disabled={marking || isLessonCompleted(activeLesson.id)}
+                disabled={marking || !isOnline || isLessonCompleted(activeLesson.id)}
+                title={!isOnline ? 'Progress can be saved once you are back online' : undefined}
                 className={cn(
                   'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
                   isLessonCompleted(activeLesson.id)
@@ -403,4 +469,8 @@ export default function LearnPage() {
       </aside>
     </div>
   );
+}
+
+function flatLessons(course: Course): Lesson[] {
+  return course.modules?.flatMap((module) => module.lessons) ?? [];
 }
