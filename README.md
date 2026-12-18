@@ -68,7 +68,11 @@ npm run dev                   # → http://localhost:3001
 
 Install [Freighter](https://freighter.app) and switch it to Testnet.
 
-For the contract ID, network, and wallet settings, see [docs/stellar-integration.md](docs/stellar-integration.md).
+For every environment variable and its default, see [docs/configuration.md](docs/configuration.md). For the contract ID, network, and wallet settings, see [docs/stellar-integration.md](docs/stellar-integration.md).
+
+To deploy to production, see [docs/deployment.md](docs/deployment.md).
+
+To integrate with the backend API (base URL, auth, retries, endpoints), see [docs/api-integration.md](docs/api-integration.md).
 
 If something does not work, see [docs/troubleshooting.md](docs/troubleshooting.md).
 
@@ -77,6 +81,9 @@ For how routes, layouts, metadata, and server/client components are organised un
 ---
 
 ## Testing
+
+The testing strategy, file conventions, and CI mapping are documented in
+[docs/testing.md](docs/testing.md).
 
 ### Unit & Component Tests (Vitest)
 
@@ -170,6 +177,14 @@ MIT
 ## Robots.txt
 
 Next.js generates `/robots.txt` from `src/app/robots.ts` using the App Router Metadata API. Public routes (`/`, `/courses`, `/categories/*`, `/about`, `/teach`, and `/teams`) are allowed; dashboard, checkout, API, authentication, and Next.js internal paths are disallowed. The generated file advertises `https://sorobanlard.com/sitemap.xml`.
+
+## Sitemap
+
+`src/app/sitemap.ts` generates `/sitemap.xml` at request time (revalidated hourly) from the static routes in `PUBLIC_ROUTES` (`src/lib/seo.ts`), every category as `/categories/[slug]`, and every published course as `/courses/[id]`. If the API is unreachable, categories and courses are omitted and the static routes are still served. Set `NEXT_PUBLIC_SITE_URL` per environment so the URLs point at the right origin. Tests: `src/app/sitemap.test.ts`.
+
+## Structured data (courses)
+
+Course detail pages emit a `schema.org/Course` JSON-LD `<script>` from `src/app/courses/[id]/layout.tsx`, built by `buildCourseJsonLd` in `src/lib/structured-data.ts`. Optional properties (`image`, `educationalLevel`, `about`, `instructor`, `aggregateRating`, `courseWorkload`) are only emitted when the API provides them, and `aggregateRating` requires at least one review. `totalDuration` (seconds) becomes an ISO 8601 `courseWorkload`, and `offers.category` is `Free` or `Paid` from the price. Tests: `src/lib/structured-data.test.ts`.
 
 ## Handsoff notes
 

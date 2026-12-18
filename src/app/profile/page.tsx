@@ -9,6 +9,8 @@ import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { AvatarUpload } from '@/components/ui/AvatarUpload';
 import { Breadcrumb } from '@/components/ui';
 import { ProfileCompletion } from '@/components/dashboard/ProfileCompletion';
+import { StreakTracker } from '@/components/dashboard/StreakTracker';
+import { BadgesCard } from '@/components/dashboard/BadgesCard';
 import type { User as UserType } from '@/types';
 
 export default function ProfilePage() {
@@ -111,6 +113,12 @@ export default function ProfilePage() {
 
           {/* Profile Completion Indicator */}
           <ProfileCompletion variant="card" className="mt-5" />
+
+          {/* Learning streak */}
+          <StreakTracker />
+
+          {/* Gamification badges */}
+          <BadgesCard className="mt-5" />
         </div>
 
         {/* ── Col 2: Info form ── */}

@@ -25,6 +25,14 @@ export function durationToBucket(totalMinutes: number): DurationBucket {
   return 'long';
 }
 
+/**
+ * Normalises text for search matching: decomposes accented characters (NFKD),
+ * strips the combining marks, and lowercases, so "café" matches "cafe".
+ */
+export function normalizeSearchText(text: string): string {
+  return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 export interface PriceRange {
   min: number;
   /** `null` means "no upper bound". */

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { coursesApi } from '@/lib/api/services';
-import { formatUsdc, courseTotalMins } from '@/lib/utils';
+import { formatUsdc, formatCourseDuration } from '@/lib/utils';
 import type { Course } from '@/types';
 import RecentlyViewedTracker from '@/components/courses/RecentlyViewedTracker';
 import { Breadcrumb } from '@/components/ui';
@@ -46,7 +46,7 @@ export default async function CoursePage({ params }: Props) {
     );
   }
 
-  const totalMinutes = courseTotalMins(course.totalDuration ?? 0);
+  const duration = formatCourseDuration(course.totalDuration ?? 0);
   const lessons = course.modules?.flatMap((module) => module.lessons).length ?? 0;
 
   return (
@@ -114,7 +114,7 @@ export default async function CoursePage({ params }: Props) {
                   <span className="font-medium text-ink-900">Lessons:</span> {lessons}
                 </p>
                 <p>
-                  <span className="font-medium text-ink-900">Duration:</span> {totalMinutes} min
+                  <span className="font-medium text-ink-900">Duration:</span> {duration}
                 </p>
                 <p>
                   <span className="font-medium text-ink-900">Instructor:</span>{' '}

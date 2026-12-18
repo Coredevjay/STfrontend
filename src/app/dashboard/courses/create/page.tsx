@@ -18,6 +18,14 @@ const CATEGORIES = [
   'Other',
 ];
 
+function getSubmitErrorMessage(err: any): string {
+  // Axios leaves `response` undefined when no reply arrived (offline, DNS, timeout).
+  if (err?.isAxiosError && !err.response) {
+    return 'Network error: could not reach the server. Check your connection and try again.';
+  }
+  return err?.message ?? 'Something went wrong. Please try again.';
+}
+
 export default function CreateCoursePage() {
   const router = useRouter();
   const { address } = useAuthStore();
@@ -51,7 +59,10 @@ export default function CreateCoursePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!address) return;
+    if (!address) {
+      setError('Connect your wallet to create a course.');
+      return;
+    }
     setError(null);
     setLoading(true);
 
@@ -84,7 +95,7 @@ export default function CreateCoursePage() {
 
       router.push(`/dashboard/instructor`);
     } catch (err: any) {
-      setError(err?.message ?? 'Something went wrong. Please try again.');
+      setError(getSubmitErrorMessage(err));
     } finally {
       setLoading(false);
       setTxStep('');
@@ -103,13 +114,6 @@ export default function CreateCoursePage() {
       <p className="text-sm text-ink-500 mb-6">
         Fill in the details below. After submission, your course will be reviewed by the SorobanLard team before going live.
       </p>
-
-      {error && (
-        <div className="mb-5 p-4 rounded-xl bg-red-50 border border-red-100 flex gap-3">
-          <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-red-700">{error}</p>
-        </div>
-      )}
 
       <form onSubmit={handleSubmit} className="space-y-5">
 
@@ -255,15 +259,23 @@ export default function CreateCoursePage() {
           </div>
         </div>
 
-        {/* Submit */}
-        <div className="flex items-center gap-3">
-          <button type="submit" disabled={loading} className="btn-primary flex-1">
-            {loading
-              ? <><Loader2 className="w-4 h-4 animate-spin" />{txStep || 'Processing…'}</>
-              : 'Register course & submit for review'
-            }
-          </button>
-          <Link href="/dashboard/instructor" className="btn-secondary">Cancel</Link>
+        {/* Submit — error is shown here, next to the button that triggered it */}
+        <div className="space-y-3">
+          {error && (
+            <div role="alert" className="p-4 rounded-xl bg-red-50 border border-red-100 flex gap-3">
+              <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-red-700">{error}</p>
+            </div>
+          )}
+          <div className="flex items-center gap-3">
+            <button type="submit" disabled={loading} className="btn-primary flex-1">
+              {loading
+                ? <><Loader2 className="w-4 h-4 animate-spin" />{txStep || 'Processing…'}</>
+                : 'Register course & submit for review'
+              }
+            </button>
+            <Link href="/dashboard/instructor" className="btn-secondary">Cancel</Link>
+          </div>
         </div>
 
         <p className="text-xs text-ink-400 text-center">

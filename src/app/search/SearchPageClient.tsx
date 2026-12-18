@@ -18,6 +18,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import {
   useSearchStore,
   durationToBucket,
+  normalizeSearchText,
   DEFAULT_PRICE_RANGE,
 } from '@/lib/hooks/use-search-store';
 import type { Course } from '@/types';
@@ -273,12 +274,12 @@ function SearchPageContent() {
 
     // Filter by search query
     if (query) {
-      const queryLower = query.toLowerCase();
+      const queryNormalized = normalizeSearchText(query);
       results = results.filter(
         (course) =>
-          course.title.toLowerCase().includes(queryLower) ||
-          course.description?.toLowerCase().includes(queryLower) ||
-          course.instructor?.name?.toLowerCase().includes(queryLower),
+          normalizeSearchText(course.title).includes(queryNormalized) ||
+          (course.description ? normalizeSearchText(course.description).includes(queryNormalized) : false) ||
+          (course.instructor?.name ? normalizeSearchText(course.instructor.name).includes(queryNormalized) : false),
       );
     }
 

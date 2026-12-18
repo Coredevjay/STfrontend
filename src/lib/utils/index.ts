@@ -57,7 +57,13 @@ export const formatDuration = (secs: number): string => {
 /** Total duration of all lessons in minutes */
 export const courseTotalMins = (totalSecs: number) => Math.ceil(totalSecs / 60);
 
-/** Map a course status to its badge CSS class. Falls back to `badge` for unknown statuses. */
+/** Student-facing time estimate from total seconds, e.g. "45 min" or "2h 5m" */
+export const formatCourseDuration = (totalSecs: number): string => {
+  const mins = courseTotalMins(totalSecs);
+  if (mins < 60) return `${mins} min`;
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+};
+
 export const courseStatusBadge = (status: CourseStatus): string => {
   const map: Record<CourseStatus, string> = {
     DRAFT:    'badge-draft',
