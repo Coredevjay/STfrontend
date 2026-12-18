@@ -145,10 +145,39 @@ const VideoPlayerInner = forwardRef<
   // ── Fullscreen change listener ────────────────────────────────
   useEffect(() => {
     const handleFsChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+      const fsElement =
+        document.fullscreenElement ??
+        (document as Document & { webkitFullscreenElement?: Element | null })
+          .webkitFullscreenElement ??
+        null;
+      const active = !!fsElement;
+      setIsFullscreen(active);
+
+      // Mobile browsers (notably iOS Safari) can leave the player stuck in a
+      // fullscreen-sized layout after exiting, showing black bars. Re-apply
+      // the inline sizing once the fullscreen transition has settled.
+      if (!active) {
+        const wrapper = wrapperRef.current;
+        const vid = videoRef.current;
+        if (wrapper) {
+          wrapper.style.removeProperty('width');
+          wrapper.style.removeProperty('height');
+        }
+        if (vid) {
+          vid.style.removeProperty('width');
+          vid.style.removeProperty('height');
+          vid.style.removeProperty('object-fit');
+        }
+        // Force a reflow so the browser recalculates the layout immediately.
+        void wrapper?.offsetHeight;
+      }
     };
     document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
   }, []);
 
   // ── Keyboard shortcuts ────────────────────────────────────────
@@ -268,10 +297,26 @@ const VideoPlayerInner = forwardRef<
   const toggleFullscreen = useCallback(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const fsElement = document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+    if (fsElement) {
+      if (document.exitFullscreen) {
+        void document.exitFullscreen();
+      } else {
+        void doc.webkitExitFullscreen?.();
+      }
     } else {
-      void wrapper.requestFullscreen();
+      const el = wrapper as HTMLDivElement & {
+        webkitRequestFullscreen?: () => Promise<void> | void;
+      };
+      if (el.requestFullscreen) {
+        void el.requestFullscreen();
+      } else {
+        void el.webkitRequestFullscreen?.();
+      }
     }
   }, []);
 
@@ -361,7 +406,9 @@ const VideoPlayerInner = forwardRef<
   return (
     <div
       ref={wrapperRef}
-      className={`relative group bg-black rounded-lg overflow-hidden ${className}`}
+      className={`relative group bg-black rounded-lg overflow-hidden ${
+        isFullscreen ? 'w-screen h-screen' : ''
+      } ${className}`}
       onMouseMove={resetControlsTimer}
       onMouseLeave={() => {
         if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
@@ -375,7 +422,7 @@ const VideoPlayerInner = forwardRef<
       <video
         ref={videoRef}
         src={activeSrc}
-        className="w-full h-full"
+        className="w-full h-full object-contain"
         playsInline
         autoPlay={autoplay}
         onLoadedMetadata={handleLoadedMetadata}
