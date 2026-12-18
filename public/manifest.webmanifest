@@ -1,0 +1,17 @@
+{
+  "name": "SorobanLard",
+  "short_name": "SorobanLard",
+  "description": "Africa's practical skills learning platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#26215C",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

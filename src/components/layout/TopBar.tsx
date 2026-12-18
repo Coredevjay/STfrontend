@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Bell, ChevronDown, Menu, Search, ShoppingCart, UserCircle2, X,
@@ -17,6 +18,7 @@ const CATEGORIES = [
 ];
 
 export function TopBar() {
+  const pathname = usePathname();
   const { isConnected, user, address } = useAuthStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -66,7 +68,7 @@ export function TopBar() {
         <button
           type="button"
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-white hover:bg-[#3C3489] lg:hidden"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-white hover:bg-[#3C3489] lg:hidden"
           onClick={() => setMobileOpen((prev) => !prev)}
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -189,7 +191,7 @@ export function TopBar() {
                 <button
                   key={item}
                   type="button"
-                  className="rounded-full bg-[#EEEDFE] px-3 py-1 text-xs font-medium text-[#26215C] hover:bg-white"
+                  className="min-h-11 rounded-full bg-[#EEEDFE] px-4 py-2 text-sm font-medium text-[#26215C] hover:bg-white"
                 >
                   {item}
                 </button>
@@ -200,7 +202,7 @@ export function TopBar() {
           <div className="mt-3 grid grid-cols-1 gap-2">
             {!isConnected ? (
               <>
-                <Link href="/login" className="rounded-lg border border-[#7F77DD] px-4 py-2 text-center text-sm font-medium text-white">
+                <Link href="/login" aria-current={pathname === '/login' ? 'page' : undefined} className="flex min-h-11 items-center justify-center rounded-lg border border-[#7F77DD] px-4 py-2 text-center text-sm font-medium text-white">
                   Login
                 </Link>
                 <Link href="/signup" className="rounded-lg bg-[#7F77DD] px-4 py-2 text-center text-sm font-semibold text-white hover:bg-[#3C3489]">
