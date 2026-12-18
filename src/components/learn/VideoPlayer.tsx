@@ -77,6 +77,8 @@ const VideoPlayerInner = forwardRef<
     return window.sessionStorage.getItem(CAPTIONS_STORAGE_KEY) === 'true';
   });
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isPip,        setIsPip]        = useState(false);
+  const [pipSupported, setPipSupported] = useState(false);
   const [buffering,    setBuffering]    = useState(false);
   const [showControls, setShowControls] = useState(true);
 
@@ -141,6 +143,25 @@ const VideoPlayerInner = forwardRef<
     };
     document.addEventListener('fullscreenchange', handleFsChange);
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
+
+  // ── Picture-in-picture support + state listeners ──────────────
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    setPipSupported(
+      typeof document !== 'undefined' &&
+        document.pictureInPictureEnabled === true &&
+        typeof vid.requestPictureInPicture === 'function',
+    );
+    const handleEnter = () => setIsPip(true);
+    const handleLeave = () => setIsPip(false);
+    vid.addEventListener('enterpictureinpicture', handleEnter);
+    vid.addEventListener('leavepictureinpicture', handleLeave);
+    return () => {
+      vid.removeEventListener('enterpictureinpicture', handleEnter);
+      vid.removeEventListener('leavepictureinpicture', handleLeave);
+    };
   }, []);
 
   // ── Keyboard shortcuts ────────────────────────────────────────
@@ -264,6 +285,21 @@ const VideoPlayerInner = forwardRef<
       void document.exitFullscreen();
     } else {
       void wrapper.requestFullscreen();
+    }
+  }, []);
+
+  const togglePip = useCallback(async () => {
+    const vid = videoRef.current;
+    if (!vid || typeof document === 'undefined') return;
+    if (!document.pictureInPictureEnabled) return;
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else {
+        await vid.requestPictureInPicture();
+      }
+    } catch {
+      // PiP can be rejected (e.g. no user gesture) — leave state untouched
     }
   }, []);
 
@@ -399,6 +435,9 @@ const VideoPlayerInner = forwardRef<
         onSubtitlesToggle={() => setSubtitlesOn((v) => !v)}
         onFullscreenToggle={toggleFullscreen}
         onAutoplayChange={onAutoplayChange}
+        isPip={isPip}
+        pipSupported={pipSupported}
+        onPipToggle={togglePip}
       />
     </div>
   );
