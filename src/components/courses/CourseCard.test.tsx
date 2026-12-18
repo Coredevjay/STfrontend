@@ -45,6 +45,7 @@ vi.mock('next/image', () => ({
 vi.mock('@/lib/utils', () => ({
   cn: (...args: string[]) => args.filter(Boolean).join(' '),
   courseTotalMins: vi.fn((mins: number) => Math.floor(mins / 60)),
+  formatCourseDuration: vi.fn((secs: number) => `${Math.floor(secs / 60)} min`),
   formatUsdc: vi.fn((price: number) => `$${price.toFixed(2)}`),
   levelChip: vi.fn(() => 'bg-sorobanlard-lilac text-sorobanlard-deep px-2 py-1 text-xs rounded'),
 }));

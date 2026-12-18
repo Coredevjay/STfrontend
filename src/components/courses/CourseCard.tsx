@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Clock, Heart, Star, Users } from 'lucide-react';
 import {
-  cn, courseTotalMins, formatUsdc, levelChip,
+  cn, formatCourseDuration, formatUsdc, levelChip,
 } from '@/lib/utils';
 import { useIsWishlisted, useWishlistStore } from '@/lib/hooks/use-wishlist-store';
 import { useCompareStore } from '@/lib/hooks/use-compare-store';
@@ -41,7 +41,7 @@ function CourseCardComponent({
   freeCta = false,
 }: Props) {
   const dest = href ?? `/dashboard/courses/${course.id}`;
-  const mins = courseTotalMins(course.totalDuration ?? 0);
+  const duration = formatCourseDuration(course.totalDuration ?? 0);
 
   // Warm the router cache for the course page once the pointer has rested
   // on the card for 200ms (skipped on touch devices, cancelled on early exit).
@@ -212,7 +212,7 @@ function CourseCardComponent({
           <div className="flex items-center gap-3 text-xs text-ink-500 mb-3">
             <span className="flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" />
-              {mins}
+              {duration}
             </span>
             {course.studentCount != null && (
               <span className="flex items-center gap-1">
