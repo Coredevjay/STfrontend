@@ -72,6 +72,8 @@ For the contract ID, network, and wallet settings, see [docs/stellar-integration
 
 If something does not work, see [docs/troubleshooting.md](docs/troubleshooting.md).
 
+For how routes, layouts, metadata, and server/client components are organised under `src/app/`, see [docs/app-router.md](docs/app-router.md).
+
 ---
 
 ## Testing
