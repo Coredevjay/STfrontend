@@ -23,7 +23,7 @@ function getDayDifference(date1: string, date2: string): number {
   return Math.floor(diffMs / (1000 * 60 * 60 * 24));
 }
 
-function loadStreakData(): StreakData {
+export function loadStreakData(): StreakData {
   if (typeof window === 'undefined') {
     return { currentStreak: 0, longestStreak: 0, lastActiveDate: null, activityDays: [] };
   }
