@@ -10,6 +10,7 @@ import {
 import Link from 'next/link';
 import { coursesApi, enrollmentsApi, lessonsApi } from '@/lib/api/services';
 import { formatDuration, cn } from '@/lib/utils';
+import { flatLessons, getCourseProgress } from '@/lib/course-progress';
 import CourseCompletionModal from '@/components/learn/CourseCompletionModal';
 import { AutoplayCountdown } from '@/components/learn/AutoplayCountdown';
 import NotesPanel from '@/components/learn/NotesPanel';
@@ -135,8 +136,7 @@ export default function LearnPage() {
   useEffect(() => {
     if (!course || !enrollment) return;
 
-    const totalLessons = flatLessons(course).length;
-    const completedCount = enrollment.lessonProgress?.filter((p: { completed: boolean }) => p.completed).length ?? 0;
+    const { completed: completedCount, total: totalLessons } = getCourseProgress(course, enrollment);
     const isComplete = totalLessons > 0 && completedCount >= totalLessons;
     const previouslyIncomplete =
       previousCompletedCountRef.current === null ||
@@ -190,9 +190,7 @@ export default function LearnPage() {
     }
   };
 
-  const totalLessons   = course ? flatLessons(course).length : 0;
-  const completedCount = enrollment?.lessonProgress?.filter((p: { completed: boolean }) => p.completed).length ?? 0;
-  const progress       = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+  const { percent: progress } = getCourseProgress(course, enrollment);
 
   // ── Render ────────────────────────────────────────────────────────────────
   if (loading) return (
