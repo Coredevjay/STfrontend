@@ -7,6 +7,7 @@ import RecentlyViewedTracker from '@/components/courses/RecentlyViewedTracker';
 import { Breadcrumb } from '@/components/ui';
 import { CurriculumAccordion } from '@/components/courses/CurriculumAccordion';
 import LazyCourseSection from '@/components/courses/LazyCourseSection';
+import { WishlistButton } from '@/components/courses/WishlistButton';
 
 // Metadata and JSON-LD are handled by the server layout at
 // src/app/courses/[id]/layout.tsx — no need to duplicate them here.
@@ -131,6 +132,7 @@ export default async function CoursePage({ params }: Props) {
             <Link href="/auth/login" className="btn-primary w-full text-center px-5 py-3">
               Sign in to enroll
             </Link>
+            <WishlistButton courseId={course.id} />
             <Link
               href={`/gift/${course.id}`}
               className="btn-secondary w-full text-center px-5 py-3 flex items-center justify-center gap-2"
