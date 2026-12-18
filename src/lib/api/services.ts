@@ -138,6 +138,21 @@ export const coursesApi = {
     await apiClient.delete(`/courses/${id}`);
   },
 
+  addCoInstructor: async (id: string, stellarAddress: string): Promise<Course> => {
+    const { data } = await apiClient.post<ApiResponse<Course>>(
+      `/courses/${id}/co-instructors`,
+      { stellarAddress },
+    );
+    return data.data;
+  },
+
+  removeCoInstructor: async (id: string, stellarAddress: string): Promise<Course> => {
+    const { data } = await apiClient.delete<ApiResponse<Course>>(
+      `/courses/${id}/co-instructors/${encodeURIComponent(stellarAddress)}`,
+    );
+    return data.data;
+  },
+
   submitForReview: async (id: string, txHash?: string): Promise<Course> => {
     const { data } = await apiClient.post<ApiResponse<Course>>(
       `/courses/${id}/submit`,

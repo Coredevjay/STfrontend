@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { coursesApi } from '@/lib/api/services';
 import { formatUsdc, courseTotalMins } from '@/lib/utils';
+import { getCourseInstructorLabel } from '@/lib/co-instructors';
 import type { Course } from '@/types';
 import RecentlyViewedTracker from '@/components/courses/RecentlyViewedTracker';
 import { Breadcrumb } from '@/components/ui';
@@ -118,7 +119,7 @@ export default async function CoursePage({ params }: Props) {
                 </p>
                 <p>
                   <span className="font-medium text-ink-900">Instructor:</span>{' '}
-                  {course.instructor?.name ?? 'SorobanLard Instructor'}
+                  {getCourseInstructorLabel(course, 'SorobanLard Instructor')}
                 </p>
               </div>
 
