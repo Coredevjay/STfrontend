@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings,
-  PictureInPicture2,
+  PictureInPicture2, RectangleHorizontal,
 } from 'lucide-react';
 import { cn, formatDuration } from '@/lib/utils';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
@@ -56,6 +56,10 @@ interface VideoControlsProps {
   pipSupported?: boolean;
   /** Called when the user toggles picture-in-picture */
   onPipToggle?: () => void;
+  /** Whether theater (wide) mode is currently active */
+  isTheater?: boolean;
+  /** Called when the user toggles theater mode */
+  onTheaterToggle?: () => void;
 }
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -68,6 +72,7 @@ export function VideoControls({
   quality, videoQualities, onQualityChange,
   onPlayPause, onSeek, onVolume, onMute, onSpeed, onSubtitles, onFullscreen,
   isPip = false, pipSupported = false, onPipToggle,
+  isTheater = false, onTheaterToggle,
 }: VideoControlsProps) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const keyboardBtnRef = useRef<HTMLButtonElement>(null);
@@ -281,6 +286,25 @@ export function VideoControls({
             title={isPip ? 'Exit picture-in-picture' : 'Picture-in-picture'}
           >
             <PictureInPicture2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+
+        {/* Theater mode */}
+        {onTheaterToggle && (
+          <button
+            type="button"
+            onClick={onTheaterToggle}
+            className={cn(
+              'rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300',
+              isTheater
+                ? 'bg-saffron-500/25 text-saffron-200'
+                : 'text-white hover:text-saffron-300',
+            )}
+            aria-label={isTheater ? 'Exit theater mode' : 'Enter theater mode'}
+            aria-pressed={isTheater}
+            title={isTheater ? 'Exit theater mode' : 'Theater mode'}
+          >
+            <RectangleHorizontal className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
 
