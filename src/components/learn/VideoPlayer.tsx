@@ -38,6 +38,38 @@ interface VideoPlayerProps {
 const AUTOSAVE_INTERVAL_MS  = 30_000; // save every 30 s
 const COMPLETION_THRESHOLD  = 0.95;   // 95 %
 const CAPTIONS_STORAGE_KEY = 'sorobanlard-captions-enabled';
+const POSITION_STORAGE_PREFIX = 'sorobanlard_position';
+// Ignore stored positions this close to the start or the end of the video
+const MIN_RESUME_SECS = 5;
+const RESUME_END_MARGIN = 0.95;
+
+/** localStorage key for a lesson's saved playback position */
+export const positionStorageKey = (lessonId: string) =>
+  `${POSITION_STORAGE_PREFIX}_${lessonId}`;
+
+/** Read the saved playback position (seconds) for a lesson, or null */
+export const loadPlaybackPosition = (lessonId: string): number | null => {
+  try {
+    const raw = window.localStorage.getItem(positionStorageKey(lessonId));
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Persist the playback position (seconds) for a lesson */
+export const savePlaybackPosition = (lessonId: string, seconds: number) => {
+  try {
+    window.localStorage.setItem(
+      positionStorageKey(lessonId),
+      String(Math.floor(seconds)),
+    );
+  } catch {
+    // storage may be unavailable (private mode / quota) — never crash playback
+  }
+};
 
 // ── Component ─────────────────────────────────────────────────────
 const VideoPlayerInner = forwardRef<
@@ -102,8 +134,11 @@ const VideoPlayerInner = forwardRef<
   // ── Save progress helper ──────────────────────────────────────
   const saveProgress = useCallback(async () => {
     const vid = videoRef.current;
-    if (!vid || !enrollmentId || !lessonId) return;
+    if (!vid) return;
     const watched = Math.floor(vid.currentTime);
+    // Always keep a local copy so playback can resume without the API
+    if (lessonId) savePlaybackPosition(lessonId, watched);
+    if (!enrollmentId || !lessonId) return;
     try {
       // Dynamic import keeps the heavy API client out of the initial bundle
       const { lessonsApi } = await import('@/lib/api/services');
@@ -121,6 +156,15 @@ const VideoPlayerInner = forwardRef<
       if (saveTimerRef.current) clearInterval(saveTimerRef.current);
     };
   }, [saveProgress]);
+
+  // ── Save the position when the player unmounts or the lesson changes ──
+  useEffect(() => {
+    return () => {
+      const vid = videoRef.current;
+      if (!vid || !lessonId) return;
+      savePlaybackPosition(lessonId, vid.currentTime);
+    };
+  }, [lessonId]);
 
   // ── Sync subtitle track visibility ───────────────────────────
   useEffect(() => {
