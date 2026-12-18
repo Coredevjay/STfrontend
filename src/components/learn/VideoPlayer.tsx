@@ -409,10 +409,14 @@ const VideoPlayerLoading = () => (
   </div>
 );
 
+// The cast keeps the ref forwarded to the <video> element typed, so callers
+// (e.g. the notes panel, which stamps notes with the playback time) can use it.
 export const VideoPlayer = dynamic(
   () => Promise.resolve({ default: VideoPlayerInner }),
   {
     ssr: false,
     loading: VideoPlayerLoading,
   }
-);
+) as unknown as React.ForwardRefExoticComponent<
+  VideoPlayerProps & React.RefAttributes<HTMLVideoElement>
+>;
