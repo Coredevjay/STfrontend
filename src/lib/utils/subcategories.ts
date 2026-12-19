@@ -1,5 +1,6 @@
 import type { Course } from '@/types';
 
+/** Generic course-title words that are never used as subcategory labels. */
 export const STOP_WORDS = new Set([
   'about', 'advanced', 'beginner', 'complete', 'course', 'courses', 'from',
   'guide', 'learn', 'masterclass', 'professional', 'skills', 'the', 'with',

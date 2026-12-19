@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Bell, ChevronDown, Menu, Search, ShoppingCart, UserCircle2, X,
 } from 'lucide-react';
@@ -38,7 +38,7 @@ function categoryHref(name: string) {
 }
 
 export function TopBar() {
-  const router = useRouter();
+  const pathname = usePathname();
   const { isConnected, user, address } = useAuthStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -125,9 +125,7 @@ export function TopBar() {
           ref={mobileButtonRef}
           type="button"
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={mobileOpen}
-          aria-controls="topbar-mobile-menu"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white hover:bg-[#3C3489] lg:hidden"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-white hover:bg-[#3C3489] lg:hidden"
           onClick={() => setMobileOpen((prev) => !prev)}
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -266,9 +264,8 @@ export function TopBar() {
               {CATEGORIES.flatMap((group) => group.items).map((item) => (
                 <Link
                   key={item}
-                  href={categoryHref(item)}
-                  onClick={closeMobileMenu}
-                  className="inline-flex min-h-[40px] items-center rounded-full bg-[#EEEDFE] px-4 py-2 text-sm font-medium text-[#26215C] hover:bg-white"
+                  type="button"
+                  className="min-h-11 rounded-full bg-[#EEEDFE] px-4 py-2 text-sm font-medium text-[#26215C] hover:bg-white"
                 >
                   {item}
                 </Link>
@@ -279,7 +276,7 @@ export function TopBar() {
           <div className="mt-3 grid grid-cols-1 gap-2">
             {!isConnected ? (
               <>
-                <Link href="/login" onClick={closeMobileMenu} className="flex min-h-[44px] items-center justify-center rounded-lg border border-[#7F77DD] px-4 py-2.5 text-sm font-medium text-white">
+                <Link href="/login" aria-current={pathname === '/login' ? 'page' : undefined} className="flex min-h-11 items-center justify-center rounded-lg border border-[#7F77DD] px-4 py-2 text-center text-sm font-medium text-white">
                   Login
                 </Link>
                 <Link href="/signup" onClick={closeMobileMenu} className="flex min-h-[44px] items-center justify-center rounded-lg bg-[#7F77DD] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#3C3489]">

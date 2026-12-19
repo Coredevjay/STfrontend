@@ -1,10 +1,13 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { coursesApi } from '@/lib/api/services';
-import { formatUsdc, courseTotalMins } from '@/lib/utils';
+import { formatUsdc, formatCourseDuration } from '@/lib/utils';
 import type { Course } from '@/types';
 import RecentlyViewedTracker from '@/components/courses/RecentlyViewedTracker';
 import { Breadcrumb } from '@/components/ui';
 import { CurriculumAccordion } from '@/components/courses/CurriculumAccordion';
+import LazyCourseSection from '@/components/courses/LazyCourseSection';
+import { WishlistButton } from '@/components/courses/WishlistButton';
 
 // Metadata and JSON-LD are handled by the server layout at
 // src/app/courses/[id]/layout.tsx — no need to duplicate them here.
@@ -44,7 +47,7 @@ export default async function CoursePage({ params }: Props) {
     );
   }
 
-  const totalMinutes = courseTotalMins(course.totalDuration ?? 0);
+  const duration = formatCourseDuration(course.totalDuration ?? 0);
   const lessons = course.modules?.flatMap((module) => module.lessons).length ?? 0;
 
   return (
@@ -64,9 +67,11 @@ export default async function CoursePage({ params }: Props) {
           <div className="space-y-6">
             <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-saffron-100 to-saffron-200 aspect-video">
               {course.thumbnailUrl ? (
-                <img
+                <Image
                   src={course.thumbnailUrl}
                   alt={course.title}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 66vw"
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -110,17 +115,24 @@ export default async function CoursePage({ params }: Props) {
                   <span className="font-medium text-ink-900">Lessons:</span> {lessons}
                 </p>
                 <p>
-                  <span className="font-medium text-ink-900">Duration:</span> {totalMinutes} min
+                  <span className="font-medium text-ink-900">Duration:</span> {duration}
                 </p>
                 <p>
                   <span className="font-medium text-ink-900">Instructor:</span>{' '}
-                  {course.instructor?.name ?? 'SorobanLard Instructor'}
+                  {getCourseInstructorLabel(course, 'SorobanLard Instructor')}
                 </p>
               </div>
+
+              <LazyCourseSection
+                courseId={course.id}
+                courseName={course.title}
+                reservedHeight={320}
+              />
             </div>
             <Link href="/auth/login" className="btn-primary w-full text-center px-5 py-3">
               Sign in to enroll
             </Link>
+            <WishlistButton courseId={course.id} />
             <Link
               href={`/gift/${course.id}`}
               className="btn-secondary w-full text-center px-5 py-3 flex items-center justify-center gap-2"

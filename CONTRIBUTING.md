@@ -62,8 +62,11 @@ needs reformatting, do it in a separate `style:` commit.
 |---|---|
 | `npm run test` | Vitest unit and component tests (jsdom) |
 | `npx vitest run path/to/file.test.tsx` | A single test file |
-| `npm run test:e2e` | Playwright end-to-end tests (Chromium, Firefox, WebKit) |
+| `npm run test:e2e` | Playwright end-to-end tests (Chromium, Firefox, WebKit, Pixel 5, iPhone 12) |
 | `npx playwright test --project=visual` | Visual regression tests only |
+
+The full strategy (which layer covers what, file locations, mocking, and E2E setup) is in
+[docs/testing.md](docs/testing.md).
 
 Expectations:
 

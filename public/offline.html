@@ -1,46 +1,20 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Offline — SorobanLard</title>
+    <title>Offline - SorobanLard</title>
     <style>
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #26215c;
-        color: #ffffff;
-        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-        text-align: center;
-        padding: 1.5rem;
-      }
-      .card { max-width: 24rem; }
-      h1 { font-size: 1.5rem; margin-bottom: 0.75rem; }
-      p { color: #c7c4e8; line-height: 1.6; margin-bottom: 1.5rem; }
-      a {
-        display: inline-block;
-        background: #f59e0b;
-        color: #26215c;
-        font-weight: 600;
-        padding: 0.75rem 1.5rem;
-        border-radius: 0.5rem;
-        text-decoration: none;
-      }
-      a:hover { background: #fbbf24; }
+      body { margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; color: #26215c; display: grid; min-height: 100vh; place-items: center; }
+      main { max-width: 28rem; padding: 2rem; text-align: center; }
+      a { display: inline-block; margin-top: 1rem; color: #7f77dd; font-weight: 700; }
     </style>
   </head>
   <body>
-    <div class="card">
-      <h1>You're offline</h1>
-      <p>
-        SorobanLard needs an internet connection for live courses and account
-        data. Check your connection and try again — cached pages will keep
-        working where possible.
-      </p>
-      <a href="/">Try again</a>
-    </div>
+    <main>
+      <h1>You are offline</h1>
+      <p>Reconnect to the internet to continue learning.</p>
+      <a href="/">Return home</a>
+    </main>
   </body>
 </html>

@@ -22,8 +22,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getCoursesForSitemap(),
   ]);
 
+  // Must match the slug rule in categories/[slug] generateStaticParams so every
+  // category URL listed here is the canonical /categories/[slug] landing page.
   const categoryRoutes: MetadataRoute.Sitemap = categories.map((category) => ({
-    url: absoluteUrl(`/courses?category=${encodeURIComponent(category.name)}`),
+    url: absoluteUrl(`/categories/${category.name.toLowerCase().replace(/\s+/g, '-')}`),
     lastModified: now,
     changeFrequency: 'weekly',
     priority: 0.7,

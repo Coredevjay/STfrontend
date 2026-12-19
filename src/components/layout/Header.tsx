@@ -22,6 +22,7 @@ import { coursesApi } from '@/lib/api/services';
 import { CATEGORY_META, getCategoryMeta } from '@/components/category/CategoryHero';
 import { deriveSubcategories } from '@/lib/utils/subcategories';
 import type { Category, Course } from '@/types';
+import { LocaleSwitcher } from '@/components/ui/LocaleSwitcher';
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -457,6 +458,9 @@ export function Header() {
                 {link.label}
               </Link>
             ))}
+            <div className="ml-1">
+              <LocaleSwitcher />
+            </div>
           </nav>
 
           {/* Search bar */}
@@ -791,6 +795,9 @@ export function Header() {
               {link.label}
             </Link>
           ))}
+          <div className="px-3 py-2">
+            <LocaleSwitcher />
+          </div>
 
           <div className="my-3 border-t border-white/10" />
 

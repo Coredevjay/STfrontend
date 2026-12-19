@@ -217,6 +217,37 @@ export function handleRequest(request, response) {
     return;
   }
 
+  if (pathname === '/api/v1/payments/confirm' && request.method === 'POST') {
+    let body = '';
+    request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => {
+      let payload = {};
+      try {
+        payload = JSON.parse(body || '{}');
+      } catch {
+        respond(response, { success: false, message: 'Invalid payment payload' }, 400);
+        return;
+      }
+      if (payload.last4 === '0002') {
+        respond(response, { success: false, message: 'Payment declined' }, 402);
+        return;
+      }
+      respond(response, {
+        success: true,
+        data: { transactionId: 'txn_mock_success', courseIds: payload.courseIds ?? [] },
+      });
+    });
+    return;
+  }
+
+  if (pathname === '/api/v1/enrollments' && request.method === 'GET') {
+    respond(response, {
+      success: true,
+      data: { courses: [], meta: { total: 0, page: 1, limit: 8, totalPages: 0 } },
+    });
+    return;
+  }
+
   if (pathname === '/api/v1/leaderboard') {
     const period = url.searchParams.get('period') ?? 'week';
     const failOnce = url.searchParams.get('failOnce') === '1';

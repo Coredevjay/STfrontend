@@ -1,18 +1,17 @@
 {
-  "name": "SorobanLard — Practical Skills Learning",
+  "name": "SorobanLard",
   "short_name": "SorobanLard",
-  "description": "Africa's practical skills learning platform: tailoring, makeup, baking, photography and more.",
+  "description": "Africa's practical skills learning platform",
   "start_url": "/",
-  "scope": "/",
   "display": "standalone",
-  "background_color": "#26215C",
+  "background_color": "#ffffff",
   "theme_color": "#26215C",
   "icons": [
     {
-      "src": "/sorobanlard-og.svg",
+      "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }

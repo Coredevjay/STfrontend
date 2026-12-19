@@ -8,6 +8,7 @@ import { NetworkStatusBanner } from '@/components/ui/NetworkStatusBanner';
 import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { createQueryClient } from '@/lib/query-client';
+import { I18nProvider } from '@/lib/i18n';
 
 const THEME_STORAGE_KEY = 'theme-preference';
 
@@ -18,14 +19,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => { rehydrate(); }, [rehydrate]);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <ServiceWorkerRegister />
-        <NetworkStatusBanner />
-        {children}
-        <CookieConsentBanner />
-      </ToastProvider>
-      <ReactQueryDevtools initialIsOpen={false} />
-    </QueryClientProvider>
+    <I18nProvider>
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <NetworkStatusBanner />
+          {children}
+          <CookieConsentBanner />
+        </ToastProvider>
+        <ReactQueryDevtools initialIsOpen={false} />
+      </QueryClientProvider>
+    </I18nProvider>
   );
 }

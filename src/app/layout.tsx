@@ -6,6 +6,7 @@ import { Footer } from '@/components/layout/Footer';
 import { siteConfig, siteUrl, SITE_ICON } from '@/lib/seo';
 import { WebVitalsReporter } from '@/components/WebVitalsReporter';
 import { RouteAnnouncer } from '@/components/ui/RouteAnnouncer';
+import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to main content
         </a>
         <Providers>
+          <ServiceWorkerRegister />
           <RouteAnnouncer />
           <WebVitalsReporter />
           <div id="main-content" tabIndex={-1} className="outline-none">

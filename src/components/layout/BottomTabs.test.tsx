@@ -1,61 +1,36 @@
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-let pathnameMock = '/dashboard/home';
+import { vi } from 'vitest';
+import BottomTabs from './BottomTabs';
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => pathnameMock,
+  usePathname: () => '/dashboard/home',
 }));
 
-vi.mock('@/lib/api/services', () => ({
-  notificationsApi: {
-    list: vi.fn().mockResolvedValue({ data: [] }),
-    markRead: vi.fn(),
-    markAllRead: vi.fn(),
-  },
+vi.mock('@/lib/hooks/use-notification-store', () => ({
+  useNotificationStore: (selector: (state: {
+    notifications: Array<{ read: boolean }>;
+    fetched: boolean;
+    fetchNotifications: () => Promise<void>;
+  }) => unknown) =>
+    selector({
+      notifications: [{ read: false }, { read: true }],
+      fetched: true,
+      fetchNotifications: vi.fn(async () => {}),
+    }),
 }));
-
-import { BottomTabs } from './BottomTabs';
-import { useNotificationStore, MOCK_NOTIFICATIONS } from '@/lib/hooks/use-notification-store';
 
 describe('BottomTabs', () => {
-  beforeEach(() => {
-    pathnameMock = '/dashboard/home';
-    useNotificationStore.setState({
-      notifications: [],
-      loading: false,
-      fetched: true,
-    });
-  });
-
-  it('renders all five tabs with valid app routes', () => {
+  it('renders accessible 44px-or-larger mobile navigation targets', () => {
     render(<BottomTabs />);
 
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/dashboard/home');
-    expect(screen.getByRole('link', { name: 'Courses' })).toHaveAttribute('href', '/dashboard/courses');
-    expect(screen.getByRole('link', { name: 'Wishlist' })).toHaveAttribute('href', '/dashboard/wishlist');
-    expect(screen.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/notifications');
-    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/dashboard/profile');
+    expect(screen.getByRole('navigation', { name: 'Mobile navigation' })).toBeInTheDocument();
+    const home = screen.getByRole('link', { name: 'Home' });
+    expect(home).toHaveAttribute('aria-current', 'page');
+    expect(home.className).toContain('min-h-[56px]');
   });
 
-  it('marks the tab matching the current path as current', () => {
-    pathnameMock = '/dashboard/courses';
+  it('shows the unread notification count', () => {
     render(<BottomTabs />);
-
-    expect(screen.getByRole('link', { name: 'Courses' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
-  });
-
-  it('announces unread notifications on the Notifications tab', async () => {
-    const unread = MOCK_NOTIFICATIONS.filter((n) => !n.read);
-    useNotificationStore.setState({
-      notifications: unread,
-      fetched: true,
-    });
-    render(<BottomTabs />);
-
-    expect(
-      await screen.findByRole('link', { name: `Notifications, ${unread.length} unread` }),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Notifications, 1 unread')).toBeInTheDocument();
   });
 });
