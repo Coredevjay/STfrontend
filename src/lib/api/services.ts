@@ -657,6 +657,7 @@ export const usersApi = {
     name?: string;
     email?: string;
     bio?: string;
+    skills?: string[];
   }) => {
     const { data } = await apiClient.patch<ApiResponse<User>>(
       "/users/me",

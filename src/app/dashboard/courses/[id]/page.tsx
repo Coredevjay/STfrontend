@@ -15,7 +15,8 @@ import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import {
   formatUsdc, formatDuration, levelChip, timeAgo, usdcToStroops,
 } from '@/lib/utils';
-import type { Course, Enrollment } from '@/types';
+import type { Course, CoursePrerequisite, Enrollment } from '@/types';
+import { findUnmetPrerequisites } from '@/lib/prerequisites';
 import { Breadcrumb } from '@/components/ui';
 import { clearReferralCode, getStoredReferralCode } from '@/lib/referral';
 import { getCourseInstructorLabel } from '@/lib/co-instructors';
@@ -35,6 +36,8 @@ export default function CourseDetailPage() {
   const [error,      setError]      = useState<string | null>(null);
   // Hash of a submitted payment that was not confirmed in time; it may still succeed.
   const [pendingTxHash, setPendingTxHash] = useState<string | null>(null);
+  // null = not checked yet; otherwise the prerequisite courses the student has not taken.
+  const [unmetPrereqs, setUnmetPrereqs] = useState<CoursePrerequisite[] | null>(null);
 
   useEffect(() => {
     coursesApi.get(id).then(setCourse).catch(console.error).finally(() => setLoading(false));
@@ -43,14 +46,24 @@ export default function CourseDetailPage() {
     }
   }, [id, isConnected]);
 
+  useEffect(() => {
+    if (!course?.prerequisites?.length || !isConnected) return;
+    let cancelled = false;
+    findUnmetPrerequisites(course.prerequisites, (courseId) => enrollmentsApi.isEnrolled(courseId))
+      .then((unmet) => { if (!cancelled) setUnmetPrereqs(unmet); });
+    return () => { cancelled = true; };
+  }, [course, isConnected]);
+
   const isEnrolled = !!enrollment;
   // The course's own instructor sees this page in preview mode: no purchase flow.
   const isInstructorPreview =
     isConnected && !!address && !!course && course.instructorAddress === address;
   const totalLessons = course?.modules?.flatMap((m) => m.lessons).length ?? 0;
+  const prereqsChecking = isConnected && !!course?.prerequisites?.length && unmetPrereqs === null;
+  const prereqsBlocking = (unmetPrereqs?.length ?? 0) > 0;
 
   const handleEnroll = async () => {
-    if (!address || !course) return;
+    if (!address || !course || prereqsBlocking) return;
     setError(null);
     setEnrolling(true);
     try {
@@ -246,12 +259,16 @@ export default function CourseDetailPage() {
             ) : isConnected ? (
               <button
                 onClick={handleEnroll}
-                disabled={enrolling || !!pendingTxHash}
+                disabled={enrolling || !!pendingTxHash || prereqsChecking || prereqsBlocking}
                 className="btn-primary w-full text-base py-3"
               >
                 {enrolling
                   ? <><Loader2 className="w-4 h-4 animate-spin" />{txStep || 'Processing…'}</>
-                  : `Enroll for ${formatUsdc(course.price)}`
+                  : prereqsChecking
+                    ? 'Checking prerequisites…'
+                    : prereqsBlocking
+                      ? 'Prerequisites required'
+                      : `Enroll for ${formatUsdc(course.price)}`
                 }
               </button>
             ) : (

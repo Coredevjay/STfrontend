@@ -106,6 +106,8 @@ export default async function CoursePage({ params }: Props) {
             </div>
 
             <CurriculumAccordion modules={course.modules ?? []} />
+
+            <CourseTestimonials testimonials={course.testimonials ?? []} />
           </div>
 
           <aside className="space-y-6 rounded-3xl border border-ink-100 bg-white p-6 shadow-sm">

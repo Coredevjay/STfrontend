@@ -23,6 +23,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <NetworkStatusBanner />
+          <MobileAppPrompt
+            iosUrl={process.env.NEXT_PUBLIC_IOS_APP_URL}
+            androidUrl={process.env.NEXT_PUBLIC_ANDROID_APP_URL}
+          />
           {children}
           <CookieConsentBanner />
         </ToastProvider>
