@@ -118,7 +118,7 @@ export default async function CoursePage({ params }: Props) {
                 </p>
                 <p>
                   <span className="font-medium text-ink-900">Instructor:</span>{' '}
-                  {course.instructor?.name ?? 'SorobanLard Instructor'}
+                  {getCourseInstructorLabel(course, 'SorobanLard Instructor')}
                 </p>
               </div>
 

@@ -17,6 +17,8 @@ import {
 } from '@/lib/utils';
 import type { Course, Enrollment } from '@/types';
 import { Breadcrumb } from '@/components/ui';
+import { clearReferralCode, getStoredReferralCode } from '@/lib/referral';
+import { getCourseInstructorLabel } from '@/lib/co-instructors';
 
 const USDC_ADDRESS = process.env.NEXT_PUBLIC_USDC_ADDRESS!;
 
@@ -57,7 +59,9 @@ export default function CourseDetailPage() {
         courseId: id,
         txHash,
         amountPaid: course.price,
+        referralCode: getStoredReferralCode(),
       });
+      clearReferralCode();
 
       router.push(`/dashboard/courses/${id}/learn`);
     } catch (err: any) {
@@ -132,7 +136,7 @@ export default function CourseDetailPage() {
               {course._count?.enrollments?.toLocaleString() ?? 0} students
             </span>
             <span className="flex items-center gap-1.5">
-              By {course.instructor?.name ?? 'Instructor'}
+              By {getCourseInstructorLabel(course)}
             </span>
           </div>
 
