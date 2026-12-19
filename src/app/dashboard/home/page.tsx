@@ -18,6 +18,7 @@ import {
   type DifficultyLevel,
 } from '@/lib/difficulty-quiz';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
+import { recommendCourses } from '@/lib/recommendations';
 import type { Course } from '@/types';
 import Link from 'next/link';
 
