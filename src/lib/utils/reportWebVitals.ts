@@ -48,6 +48,10 @@ const sendToAnalytics = async (metric: WebVitalMetric): Promise<void> => {
   }
 };
 
+/**
+ * Next.js web-vitals callback. Only CLS, FID, INP and LCP are handled; other metrics are ignored.
+ * Logs to the console in development and sends the metric to the analytics endpoint in production.
+ */
 export const reportWebVitals = async (metric: WebVitalMetric): Promise<void> => {
   if (!CORE_WEB_VITALS.has(metric.name)) return;
 

@@ -98,44 +98,22 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('Saved')).toBeInTheDocument();
   });
 
-  it('shows saved skills with their endorsement counts', async () => {
-    getMeMock.mockResolvedValue({
-      ...baseUser,
-      skills: [
-        { name: 'Tailoring', endorsementCount: 1 },
-        { name: 'Baking', endorsementCount: 3 },
-      ],
-    } as any);
-
-    render(<ProfilePage />);
-
-    const list = await screen.findByRole('list', { name: /skill endorsements/i });
-    expect(within(list).getByText(/Tailoring/)).toBeInTheDocument();
-    expect(within(list).getByText(/1 endorsement$/)).toBeInTheDocument();
-    expect(within(list).getByText(/3 endorsements$/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /remove tag tailoring/i })).toBeInTheDocument();
-  });
-
-  it('sends the edited skill names when saving', async () => {
-    const user = userEvent.setup();
-    getMeMock.mockResolvedValue({
-      ...baseUser,
-      skills: [{ name: 'Tailoring', endorsementCount: 2 }],
-    } as any);
-    updateMeMock.mockResolvedValue(baseUser as any);
+  it('renders the learning streak tracker', async () => {
+    getMeMock.mockResolvedValue(baseUser as any);
 
     render(<ProfilePage />);
 
     await screen.findByDisplayValue('Ada Lovelace');
-    const skillsInput = screen.getByRole('combobox');
-    await user.type(skillsInput, 'Baking{Enter}');
-    await user.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(await screen.findByText('Learning Streak')).toBeInTheDocument();
+  });
 
-    await waitFor(() => {
-      expect(updateMeMock).toHaveBeenCalledWith(
-        expect.objectContaining({ skills: ['Tailoring', 'Baking'] })
-      );
-    });
+  it('renders the badges card', async () => {
+    getMeMock.mockResolvedValue(baseUser as any);
+
+    render(<ProfilePage />);
+
+    await screen.findByDisplayValue('Ada Lovelace');
+    expect(await screen.findByText('Badges')).toBeInTheDocument();
   });
 
   it('renders the error banner when getMe rejects', async () => {

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/login', '/signup', '/forgot-password', '/auth/login', '/auth/signup', '/courses', '/certificates'];
+const PUBLIC_PATHS = ['/login', '/signup', '/verify-email', '/forgot-password', '/auth/login', '/auth/signup', '/courses', '/certificates'];
 
 /**
  * Whether `pathname` is one of PUBLIC_PATHS or nested under one. Matches whole

@@ -86,6 +86,8 @@ const VideoPlayerInner = forwardRef<
   const [activeSrc, setActiveSrc] = useState(src);
   // Stash position before switching so we can restore it after load
   const pendingSeekRef = useRef<number | null>(null);
+  // Whether playback should resume once the swapped source has loaded
+  const pendingPlayRef = useRef(false);
 
   // ── Reset quality when the lesson changes ────────────────────
   useEffect(() => {
@@ -279,18 +281,21 @@ const VideoPlayerInner = forwardRef<
     if (!nextSrc) return;
     pendingSeekRef.current = vid.currentTime;
     pendingPlayRef.current = !vid.paused;
+    // Swapping `src` pauses the element without firing a 'pause' event, so
+    // sync the UI now; the 'play' event re-sets it once playback resumes.
+    setPlaying(false);
     setQuality(level);
     setActiveSrc(nextSrc);
   }, [src, videoQualities]);
-
-  const pendingPlayRef = useRef(false);
 
   const handleLoadedMetadata = useCallback(() => {
     const vid = videoRef.current;
     if (!vid) return;
     setDuration(vid.duration || 0);
     if (pendingSeekRef.current != null) {
-      vid.currentTime = pendingSeekRef.current;
+      const resumeAt = pendingSeekRef.current;
+      vid.currentTime = resumeAt;
+      setCurrentTime(resumeAt);
       pendingSeekRef.current = null;
     }
     if (pendingPlayRef.current) {
@@ -409,10 +414,14 @@ const VideoPlayerLoading = () => (
   </div>
 );
 
+// The cast keeps the ref forwarded to the <video> element typed, so callers
+// (e.g. the notes panel, which stamps notes with the playback time) can use it.
 export const VideoPlayer = dynamic(
   () => Promise.resolve({ default: VideoPlayerInner }),
   {
     ssr: false,
     loading: VideoPlayerLoading,
   }
-);
+) as unknown as React.ForwardRefExoticComponent<
+  VideoPlayerProps & React.RefAttributes<HTMLVideoElement>
+>;

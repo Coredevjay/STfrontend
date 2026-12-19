@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { usersApi, coursesApi } from '@/lib/api/services';
 import { CourseCard } from '@/components/courses/CourseCard';
+import { TopPerformingCourses } from '@/components/instructor/TopPerformingCourses';
 import {
   RevenueDateRangePicker,
   formatRangeLabel,
@@ -195,6 +196,11 @@ export default function InstructorDashboardPage() {
             exportFilename={`revenue-${dateRange.from}-to-${dateRange.to}`}
           />
         </div>
+      </div>
+
+      {/* Top performing courses */}
+      <div className="mb-8">
+        <TopPerformingCourses courses={stats?.courses ?? []} />
       </div>
 
       {/* My courses */}

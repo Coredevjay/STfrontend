@@ -90,20 +90,11 @@ export interface CourseModule {
   lessons: Lesson[];
 }
 
-export interface CourseTestimonial {
-  id: string;
-  name: string;
-  role: string;
-  quote: string;
-  /** 1–5 integer star rating */
-  rating: number;
-  avatarUrl?: string | null;
-}
-
-/** A course a student should complete or be enrolled in before taking another course */
-export interface CoursePrerequisite {
-  id: string;
-  title: string;
+/** An instructor who shares teaching duties on a course, besides its primary instructor. */
+export interface CourseCoInstructor {
+  stellarAddress: string;
+  name: string | null;
+  avatarUrl: string | null;
 }
 
 export interface Course {
@@ -134,6 +125,8 @@ export interface Course {
     avatarUrl: string | null;
     bio?: string | null;
   };
+  /** Co-instructors besides the primary `instructor`. Absent or empty when there are none. */
+  coInstructors?: CourseCoInstructor[];
   modules: CourseModule[];
   _count: { enrollments: number };
   rating?: number;
@@ -278,6 +271,8 @@ export interface Review {
   helpfulVotes: number;
   /** Whether the current viewer has voted this helpful */
   viewerVoted?: boolean;
+  /** Whether the current viewer authored this review — powers the edit form */
+  isViewerAuthor?: boolean;
   /** Optional instructor reply nested under this review */
   instructorReply?: InstructorReply;
 }
@@ -346,6 +341,18 @@ export interface BundleSummary {
   bundlePrice: number;
   totalValue: number;
   courseCount: number;
+}
+
+// ── Learning paths ───────────────────────────────────────────────────────
+
+export interface LearningPath {
+  id: string;
+  title: string;
+  description: string | null;
+  /** Ordered course ids; the array order is the recommended learning sequence. */
+  courseIds: string[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ── Gift ─────────────────────────────────────────────────────────────────

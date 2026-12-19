@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { certificatesApi } from '@/lib/api/services';
+import { getCertificateVerification } from '@/lib/api/server';
 import { formatDate, shortAddress } from '@/lib/utils';
 import { Award, CheckCircle2, XCircle, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
@@ -15,7 +15,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     'Verify SorobanLard certificate ownership and completion details for students and courses.';
 
   try {
-    const result = await certificatesApi.verify(params.id);
+    const result = await getCertificateVerification(params.id);
+    if (!result) throw new Error('Certificate not found');
     const cert = result?.certificate;
     const studentName =
       cert?.student?.name ||
@@ -65,15 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CertificateVerifyPage({ params }: Props) {
-  let result: any = null;
-  let error = false;
-
-  try {
-    result = await certificatesApi.verify(params.id);
-  } catch {
-    error = true;
-  }
-
+  const result = await getCertificateVerification(params.id);
   const cert = result?.certificate;
   const valid = result?.valid;
 
@@ -89,7 +82,7 @@ export default async function CertificateVerifyPage({ params }: Props) {
           <p className="text-sm text-ink-400 mt-1">Certificate Verification</p>
         </div>
 
-        {error || !cert ? (
+        {!cert ? (
           <div className="card p-8 text-center">
             <XCircle className="w-12 h-12 text-red-400 mx-auto mb-4" />
             <h1 className="font-display text-xl font-semibold text-ink-900 mb-2">
@@ -157,6 +150,16 @@ export default async function CertificateVerifyPage({ params }: Props) {
                     </span>
                   </div>
                 ))}
+              </div>
+
+              <div className="border-t border-ink-100 pt-6 mb-6">
+                <p className="text-xs text-ink-400 text-center mb-3">Share this certificate</p>
+                <SocialShare
+                  url={`https://sorobanlard.app/certificates/${params.id}`}
+                  courseTitle={cert.courseTitle}
+                  size="sm"
+                  variant="label"
+                />
               </div>
 
               <div className="text-center">

@@ -108,7 +108,7 @@ function ToastCard({
         </div>
         <button
           type="button"
-          className="rounded-full p-1 transition hover:bg-black/5"
+          className="-m-2 flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-black/5"
           aria-label="Dismiss notification"
           onClick={() => {
             setIsLeaving(true);

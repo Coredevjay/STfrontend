@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
   CheckCircle2, Circle, ChevronDown, ChevronRight, Loader2, ArrowLeft,
@@ -10,29 +10,24 @@ import {
 import Link from 'next/link';
 import { coursesApi, enrollmentsApi, lessonsApi } from '@/lib/api/services';
 import { formatDuration, cn } from '@/lib/utils';
+import { flatLessons, getCourseProgress } from '@/lib/course-progress';
 import CourseCompletionModal from '@/components/learn/CourseCompletionModal';
 import { AutoplayCountdown } from '@/components/learn/AutoplayCountdown';
 import NotesPanel from '@/components/learn/NotesPanel';
+import { VideoPlayer } from '@/components/learn/VideoPlayer';
 import { QuizComponent } from '@/components/learn/QuizComponent';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
+import {
+  getOfflineCourse,
+  isCourseDownloaded,
+  removeOfflineCourse,
+  saveOfflineCourse,
+} from '@/lib/offline-lessons';
 import type { Course, Enrollment, Lesson } from '@/types';
-
-// ── Dynamic import: heavy client-only video player ─────────────────────────
-const VideoPlayer = dynamic(
-  () => import('@/components/learn/VideoPlayer').then((m) => m.VideoPlayer),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex aspect-video w-full items-center justify-center rounded-xl bg-ink-900">
-        <Loader2 className="h-6 w-6 animate-spin text-saffron-500" />
-      </div>
-    ),
-  },
-);
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const AUTOPLAY_STORAGE_KEY = 'sorobanlard:autoplay';
-type SidebarTab = 'lessons' | 'notes' | 'qa';
+type SidebarTab = 'lessons' | 'notes' | 'qa' | 'resources';
 
 export default function LearnPage() {
   const { id } = useParams<{ id: string }>();
@@ -40,6 +35,7 @@ export default function LearnPage() {
   const pathname = usePathname();
   const router = useRouter();
   const requestedLessonId = searchParams.get("lesson");
+  const currentUser = useAuthStore((s) => s.user);
 
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
@@ -49,6 +45,8 @@ export default function LearnPage() {
   const [marking, setMarking] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("lessons");
   const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
 
   // ── Autoplay state ───────────────────────────────────────────────────────
   const [autoplay, setAutoplay] = useState<boolean>(() => {
@@ -107,12 +105,22 @@ export default function LearnPage() {
     setShowCountdown(false);
   }, []);
 
-  // ── Initial data load ────────────────────────────────────────────────────
+  // ── Online / offline tracking ────────────────────────────────────────────
   useEffect(() => {
-    Promise.all([
-      coursesApi.get(id),
-      enrollmentsApi.get(id),
-    ]).then(([c, e]) => {
+    setIsOnline(navigator.onLine);
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  // ── Initial data load (falls back to the downloaded copy when offline) ───
+  useEffect(() => {
+    const applyCourseData = (c: Course, e: Enrollment) => {
       setCourse(c);
       setEnrollment(e);
       // Open first module by default
@@ -125,18 +133,45 @@ export default function LearnPage() {
       const first = allLessons.find((l) => !completedIds.has(l.id)) ?? allLessons[0];
       const requestedLesson = allLessons.find((lesson) => lesson.id === requestedLessonId);
       if (requestedLesson || first) setActiveLesson(requestedLesson ?? first);
+    };
+
+    Promise.all([
+      coursesApi.get(id),
+      enrollmentsApi.get(id),
+    ]).then(([c, e]) => {
+      // Keep a downloaded copy up to date while online
+      if (isCourseDownloaded(id)) saveOfflineCourse(id, c, e);
+      setDownloaded(isCourseDownloaded(id));
+      applyCourseData(c, e);
     })
-    .catch(console.error)
+    .catch(() => {
+      const snapshot = getOfflineCourse(id);
+      if (!snapshot) {
+        console.error('Failed to load course and no offline copy is available');
+        return;
+      }
+      setDownloaded(true);
+      applyCourseData(snapshot.course, snapshot.enrollment);
+    })
     .finally(() => setLoading(false));
 
   }, [id, requestedLessonId]);
+
+  const handleToggleDownload = () => {
+    if (!course || !enrollment) return;
+    if (downloaded) {
+      removeOfflineCourse(id);
+      setDownloaded(false);
+      return;
+    }
+    setDownloaded(saveOfflineCourse(id, course, enrollment));
+  };
 
   // ── Course completion detection ──────────────────────────────────────────
   useEffect(() => {
     if (!course || !enrollment) return;
 
-    const totalLessons = flatLessons(course).length;
-    const completedCount = enrollment.lessonProgress?.filter((p: { completed: boolean }) => p.completed).length ?? 0;
+    const { completed: completedCount, total: totalLessons } = getCourseProgress(course, enrollment);
     const isComplete = totalLessons > 0 && completedCount >= totalLessons;
     const previouslyIncomplete =
       previousCompletedCountRef.current === null ||
@@ -190,9 +225,7 @@ export default function LearnPage() {
     }
   };
 
-  const totalLessons   = course ? flatLessons(course).length : 0;
-  const completedCount = enrollment?.lessonProgress?.filter((p: { completed: boolean }) => p.completed).length ?? 0;
-  const progress       = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+  const { percent: progress } = getCourseProgress(course, enrollment);
 
   // ── Render ────────────────────────────────────────────────────────────────
   if (loading) return (
@@ -227,22 +260,48 @@ export default function LearnPage() {
             Back
           </Link>
           <span className="text-sm font-medium text-ink-900">{course.title}</span>
+          <button
+            type="button"
+            onClick={handleToggleDownload}
+            disabled={!enrollment}
+            className="ml-auto flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-ink-600 transition-colors hover:bg-ink-50 disabled:opacity-50"
+            aria-pressed={downloaded}
+          >
+            {downloaded ? (
+              <>
+                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                Downloaded
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4" />
+                Download for offline
+              </>
+            )}
+          </button>
         </div>
 
         {activeLesson ? (
           <div className="flex-1 p-4">
-            <VideoPlayer
-              lesson={activeLesson}
-              onEnded={handleVideoEnded}
-              autoplay={autoplay}
-              onAutoplayChange={handleAutoplayChange}
-            />
+            {activeLesson.videoUrl && (
+              <VideoPlayer
+                ref={videoRef}
+                src={activeLesson.videoUrl}
+                videoQualities={activeLesson.videoQualities}
+                lessonId={activeLesson.id}
+                enrollmentId={enrollment?.id}
+                onEnded={handleVideoEnded}
+                autoplay={autoplay}
+                onAutoplayChange={handleAutoplayChange}
+              />
+            )}
 
             <div className="mt-4 flex items-center justify-between">
               <h1 className="text-lg font-semibold text-ink-900">{activeLesson.title}</h1>
               <button
                 onClick={handleMarkComplete}
-                disabled={marking || isLessonCompleted(activeLesson.id)}
+                disabled={marking || !isOnline || isLessonCompleted(activeLesson.id)}
+                title={!isOnline ? 'Progress can be saved once you are back online' : undefined}
                 className={cn(
                   'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
                   isLessonCompleted(activeLesson.id)
@@ -332,7 +391,28 @@ export default function LearnPage() {
           >
             Resources
           </button>
+          <button
+            onClick={() => setSidebarTab('notes')}
+            className={cn(
+              'flex-1 py-2 text-sm font-medium',
+              sidebarTab === 'notes' ? 'text-saffron-600' : 'text-ink-500',
+            )}
+          >
+            Notes
+          </button>
         </div>
+
+        {sidebarTab === 'notes' && activeLesson && (
+          <div className="flex h-96 flex-col">
+            <NotesPanel
+              courseId={id}
+              lectureId={activeLesson.id}
+              videoRef={videoRef}
+              courseTitle={course.title}
+              lectureTitle={activeLesson.title}
+            />
+          </div>
+        )}
 
         <div className="overflow-y-auto p-2">
           {sidebarTab === 'lessons' &&
@@ -401,8 +481,23 @@ export default function LearnPage() {
               )}
             </div>
           )}
+
+          {sidebarTab === 'qa' && (
+            <div className="p-2">
+              <QnaSection
+                lessonId={activeLesson?.id}
+                lessonTitle={activeLesson?.title}
+                questions={NO_QNA_QUESTIONS}
+                currentUser={{ name: currentUser?.name ?? 'You', avatarUrl: currentUser?.avatarUrl ?? null }}
+              />
+            </div>
+          )}
         </div>
       </aside>
     </div>
   );
+}
+
+function flatLessons(course: Course): Lesson[] {
+  return course.modules?.flatMap((module) => module.lessons) ?? [];
 }
