@@ -1,3 +1,4 @@
+/** A single value that can appear in a CSV row. `null` and `undefined` serialise as empty cells. */
 export type CsvCell = string | number | boolean | null | undefined;
 
 /**

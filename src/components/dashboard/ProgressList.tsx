@@ -30,9 +30,13 @@ function getProgressItem(enrollment: Enrollment): ProgressItem {
     ? lessons.filter((lesson) => completedIds.has(lesson.id)).length
     : enrollment.lessonProgress?.filter((progress) => progress.completed).length ?? 0;
   const total = lessons.length || enrollment.course?.totalLessons || enrollment.lessonProgress?.length || 0;
+  const computedPercent = total > 0 ? (completed / total) * 100 : 0;
+  const storedPercent = typeof enrollment.progressPercent === 'number' && Number.isFinite(enrollment.progressPercent)
+    ? enrollment.progressPercent
+    : computedPercent;
   const percent = enrollment.status === 'COMPLETED'
     ? 100
-    : Math.min(100, Math.max(0, Math.round(enrollment.progressPercent ?? (total > 0 ? (completed / total) * 100 : 0))));
+    : Math.min(100, Math.max(0, Math.round(storedPercent)));
   const activities = enrollment.lessonProgress
     ?.map((progress) => progress.completedAt)
     .filter((date): date is string => Boolean(date))
