@@ -16,6 +16,102 @@ tokens are organised and how to add new ones.
 Dark mode overrides live under `[data-theme='dark']` in the same file. Components use semantic
 tokens, so a theme only has to remap the semantic layer.
 
+## Usage examples
+
+Components should reference **semantic** tokens (`--color-text-muted`, `--space-4`) and never
+hard-code a hex value or pixel size that a token already covers. The examples below use only tokens
+and classes that exist in `src/styles/tokens.css`.
+
+### Colors
+
+In plain CSS, read the semantic variable directly:
+
+```css
+.callout {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-body);
+  border: 1px solid var(--color-border-default);
+}
+```
+
+For a translucent tint, use the `-rgb` twin of a primitive:
+
+```css
+.badge {
+  background: rgb(var(--color-brand-primary-rgb) / 0.12);
+}
+```
+
+In Tailwind, the `semantic` colors in `tailwind.config.js` point at the same variables:
+
+```tsx
+<div className="bg-semantic-bg-subtle border border-semantic-border">
+  <p className="text-semantic-text-muted">Last synced 5 minutes ago</p>
+</div>
+```
+
+### Spacing, radius and shadow
+
+```css
+.panel {
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+```
+
+### Focus
+
+Use the shared focus ring instead of inventing an outline colour:
+
+```css
+.my-link:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+```
+
+### Typography
+
+Apply a type role rather than setting `font-size`, `line-height` and weight by hand:
+
+```tsx
+<h2 className="type-h2">Course catalogue</h2>
+<p className="type-body">Pick a course to start learning.</p>
+<span className="type-overline">New</span>
+```
+
+### Components
+
+`tokens.css` ships a few primitive classes for early UI work. Prefer the `Button` component in
+`src/components/ui/Button.tsx` for app buttons; use the primitives only where no component fits:
+
+```tsx
+<div className="ds-card p-6">
+  <button className="ds-btn ds-btn-primary">Enrol</button>
+</div>
+```
+
+### Dark mode
+
+Write component styles once, against semantic tokens. The `[data-theme='dark']` block remaps them,
+so no dark-specific rule is needed:
+
+```css
+.panel {
+  background: var(--color-bg-surface); /* light and dark */
+}
+```
+
+### Common mistakes
+
+| Avoid | Use instead |
+|---|---|
+| `color: #4a467a;` | `color: var(--color-text-muted);` |
+| `background: var(--color-brand-lilac);` in a component | `background: var(--color-bg-subtle);` (the semantic role) |
+| `padding: 24px;` | `padding: var(--space-6);` |
+| A new token named after one component, such as `--quiz-timer-red` | A role-based token, or a value kept inside the component |
+
 ## Adding new tokens
 
 Reuse first. Most needs are already covered:

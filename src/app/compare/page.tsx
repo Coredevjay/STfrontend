@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { X, Star, Clock, BookOpen, Award, User } from 'lucide-react';
 import { useCompareStore } from '@/lib/hooks/use-compare-store';
-import { formatUsdc, courseTotalMins, cn } from '@/lib/utils';
+import { formatUsdc, formatCourseDuration, cn } from '@/lib/utils';
 
 const BLUR_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAAHklEQVQI12NgYGD4z8BQDwAEgAF/QualIQAAAABJRU5ErkJggg==';
@@ -184,13 +184,10 @@ export default function ComparePage() {
                     </div>
                   </th>
                   {courses.map((course) => {
-                    const mins = courseTotalMins(course.totalDuration ?? 0);
                     return (
                       <td key={course.id} className="p-4">
                         <span className="text-sm text-ink-700">
-                          {mins < 60
-                            ? `${mins} minutes`
-                            : `${Math.floor(mins / 60)}h ${mins % 60}m`}
+                          {formatCourseDuration(course.totalDuration ?? 0)}
                         </span>
                       </td>
                     );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { usdcToStroops } from './index';
+import { formatCourseDuration, usdcToStroops } from './index';
 
 describe('usdcToStroops', () => {
   it('converts whole USDC amounts to stroops', () => {
@@ -32,5 +32,18 @@ describe('usdcToStroops', () => {
     expect(() => usdcToStroops('abc')).toThrow(Error);
     expect(() => usdcToStroops('1.2.3')).toThrow(Error);
     expect(() => usdcToStroops('')).toThrow(Error);
+  });
+});
+
+describe('formatCourseDuration', () => {
+  it('shows whole minutes under an hour, rounding partial minutes up', () => {
+    expect(formatCourseDuration(0)).toBe('0 min');
+    expect(formatCourseDuration(45 * 60)).toBe('45 min');
+    expect(formatCourseDuration(59 * 60 + 1)).toBe('60 min');
+  });
+
+  it('shows hours and minutes at or above an hour', () => {
+    expect(formatCourseDuration(60 * 60)).toBe('1h 0m');
+    expect(formatCourseDuration(2 * 3600 + 5 * 60)).toBe('2h 5m');
   });
 });

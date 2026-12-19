@@ -21,7 +21,7 @@ Copy `.env.example` to `.env.local` and fill in the values. `.env.local` is git-
 | `NEXT_PUBLIC_SITE_URL` | No | Canonical URL for SEO metadata (`src/lib/seo.ts`). Defaults to `https://sorobanlard.com`. Not used by the Stellar code. |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | No | Stripe publishable key (`src/lib/stripe/client.ts`). When unset, card payments are disabled. Not used by the Stellar code. |
 | `NEXT_PUBLIC_PLATFORM_NAME` | No | Listed in `.env.example`, but no code in `src/` reads it at this commit. |
-| `NEXT_PUBLIC_TWITTER_HANDLE` | No | Read by `src/lib/seo.ts` but missing from `.env.example`. It sets the Twitter handle in SEO metadata. |
+| `NEXT_PUBLIC_TWITTER_HANDLE` | No | Sets the Twitter handle in SEO metadata (`src/lib/seo.ts`). Not used by the Stellar code. See [configuration.md](configuration.md). |
 
 ## Network configuration
 
@@ -32,6 +32,39 @@ The network setting must agree in three places:
 3. The contract and RPC. `NEXT_PUBLIC_CONTRACT_ID` and `NEXT_PUBLIC_STELLAR_RPC_URL` must point at the same network. A testnet contract ID does not exist on mainnet.
 
 The code only knows two passphrases: `Networks.TESTNET` and `Networks.PUBLIC`. A standalone local network, such as the default Stellar Quickstart standalone network (`Standalone Network ; February 2017`), uses a different passphrase, so its transactions cannot be signed correctly by this code. Local development therefore means a contract deployed to testnet, as described below.
+
+## Freighter wallet integration
+
+All wallet calls go through the helpers in `src/lib/stellar/freighter.ts`. Components and other library code should import from there rather than from `@stellar/freighter-api` directly, so the error handling and the nonce transaction format stay in one place.
+
+| Helper | Use it to | Notes |
+|---|---|---|
+| `isFreighterInstalled()` | Check whether the extension is available before offering a connect button. | Resolves `false` instead of throwing. |
+| `connectFreighter()` | Ask the user to grant this site access, then get the `G...` address. | Calls `requestAccess()` first, then `getPublicKey()`. Errors are not caught, so handle a declined request. |
+| `getUserAddress()` | Read the currently selected account without prompting. | Use it after the user has already connected. |
+| `getWalletNetwork()` | Read the network Freighter is set to (`TESTNET` or `PUBLIC`). | Compare it with `NEXT_PUBLIC_STELLAR_NETWORK` before building transactions. The current code does not run this check, so a mismatch shows up only as a failed signature. |
+| `signTx(xdr, passphrase)` | Sign a built transaction envelope (base64 XDR). | Pass the same passphrase the transaction was built with. `contract.ts` uses this for every contract call. |
+| `signNonce(nonce, passphrase)` | Prove wallet ownership without submitting anything. | Builds a `manageData` operation named `sorobanlard_nonce` on a sequence-0 dummy account. The transaction is never submitted, so its sequence number does not matter. The nonce must be 64 bytes or less. |
+
+### Pattern: sign and submit a contract call
+
+`invokeContract` in `src/lib/stellar/contract.ts` shows the usual flow:
+
+1. Build the transaction with `TransactionBuilder` and the network passphrase.
+2. Simulate it through the RPC. If the simulation has an error, stop here.
+3. Assemble it with the simulation result, then call `signTx(assembled.toXDR(), PASSPHRASE)`.
+4. Rebuild the signed XDR as a `Transaction` with the same passphrase and submit it with `sendTransaction`.
+5. Poll with `getTransaction` until the status is `SUCCESS`, `FAILED`, or the polling window runs out.
+
+### Pattern: handle wallet errors in the UI
+
+- Show a clear prompt before the wallet opens. The course create and payment pages set a "sign in Freighter" step message for this reason.
+- A declined request or a failed signature rejects the promise from `connectFreighter()` or `signTx()`. Catch it and let the user retry. Do not retry automatically, because the user has to approve each prompt.
+- A transaction that was submitted but not confirmed may still succeed. Look it up by hash before resubmitting (see Troubleshooting).
+
+### Testing
+
+Unit tests in `src/lib/stellar/freighter.test.ts` mock `@stellar/freighter-api` with `vi.mock`. The tests check the call order in `connectFreighter`, the passphrase forwarded to `signTransaction`, the `signNonce` operation shape, and the 64-byte nonce limit. Run them with `npm test`.
 
 ## Local development against a deployed `sorobanlard-contract`
 
