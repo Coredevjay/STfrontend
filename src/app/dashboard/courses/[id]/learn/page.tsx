@@ -35,6 +35,7 @@ export default function LearnPage() {
   const pathname = usePathname();
   const router = useRouter();
   const requestedLessonId = searchParams.get("lesson");
+  const currentUser = useAuthStore((s) => s.user);
 
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
@@ -478,6 +479,17 @@ export default function LearnPage() {
               ) : (
                 <p>No resources for this lesson.</p>
               )}
+            </div>
+          )}
+
+          {sidebarTab === 'qa' && (
+            <div className="p-2">
+              <QnaSection
+                lessonId={activeLesson?.id}
+                lessonTitle={activeLesson?.title}
+                questions={NO_QNA_QUESTIONS}
+                currentUser={{ name: currentUser?.name ?? 'You', avatarUrl: currentUser?.avatarUrl ?? null }}
+              />
             </div>
           )}
         </div>
