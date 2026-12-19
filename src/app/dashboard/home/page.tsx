@@ -6,7 +6,6 @@ import { ContinueLearning } from '@/components/dashboard/ContinueLearning';
 import { OnboardingModal } from '@/components/dashboard/OnboardingModal';
 import { DifficultyQuiz } from '@/components/dashboard/DifficultyQuiz';
 import { StreakTracker } from '@/components/dashboard/StreakTracker';
-import { BottomTabs } from '@/components/layout/BottomTabs';
 import {
   QuickStatsSkeleton,
   ContinueLearningSkeletonList,
@@ -249,8 +248,6 @@ function DashboardContent() {
           </div>
         </aside>
       </div>
-
-      <BottomTabs />
     </div>
   );
 }
