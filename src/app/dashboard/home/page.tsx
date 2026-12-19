@@ -4,15 +4,21 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { QuickStats } from '@/components/dashboard/QuickStats';
 import { ContinueLearning } from '@/components/dashboard/ContinueLearning';
 import { OnboardingModal } from '@/components/dashboard/OnboardingModal';
+import { DifficultyQuiz } from '@/components/dashboard/DifficultyQuiz';
 import { StreakTracker } from '@/components/dashboard/StreakTracker';
-import { BottomTabs } from '@/components/layout/BottomTabs';
 import {
   QuickStatsSkeleton,
   ContinueLearningSkeletonList,
   CourseGridSkeleton,
 } from '@/components/skeletons';
 import { enrollmentsApi, coursesApi, usersApi } from '@/lib/api/services';
+import {
+  clearDifficultyLevel,
+  loadDifficultyLevel,
+  type DifficultyLevel,
+} from '@/lib/difficulty-quiz';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
+import { recommendCourses } from '@/lib/recommendations';
 import type { Course } from '@/types';
 import Link from 'next/link';
 
@@ -79,40 +85,88 @@ function ContinueLearningSection() {
 }
 
 function CourseGridSection() {
+  // `undefined` until the stored level has been read on the client.
+  const [level, setLevel] = useState<DifficultyLevel | null | undefined>(undefined);
+  const [skipped, setSkipped] = useState(false);
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setLevel(loadDifficultyLevel());
+  }, []);
+
+  const ready = level !== undefined && (level !== null || skipped);
+
+  useEffect(() => {
+    if (!ready) return;
+    setLoading(true);
     coursesApi
-      .list({ limit: 6 })
+      .list({ limit: 6, level: level ?? undefined })
       .then((res) => setCourses(res.data))
       .catch(() => setCourses([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [ready, level]);
+
+  if (level === undefined) {
+    return <CourseGridSkeleton count={3} columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" />;
+  }
+
+  // Set loading in the same handler as the state change so the stale empty
+  // state is never painted before the fetch effect runs.
+  const applyLevel = (next: DifficultyLevel | null) => {
+    setLoading(true);
+    setLevel(next);
+  };
+
+  if (level === null && !skipped) {
+    return (
+      <DifficultyQuiz
+        onComplete={(completed) => applyLevel(completed)}
+        onSkip={() => {
+          setLoading(true);
+          setSkipped(true);
+        }}
+      />
+    );
+  }
 
   if (loading) {
     return <CourseGridSkeleton count={3} columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" />;
   }
 
+  const retakeQuiz = () => {
+    clearDifficultyLevel();
+    setSkipped(false);
+    applyLevel(null);
+  };
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-      {courses.map((course) => (
-        <div key={course.id} className="card p-4 flex flex-col justify-between">
-          <div>
-            <h3 className="font-semibold text-ink-900">{course.title}</h3>
-            <p className="text-xs text-ink-500 line-clamp-2 mt-1">{course.description}</p>
+    <>
+      <p className="text-xs text-ink-500 mb-3">
+        {level ? `Matched to your ${level} level. ` : 'Showing all levels. '}
+        <button type="button" onClick={retakeQuiz} className="underline hover:text-ink-700">
+          {level ? 'Retake the quiz' : 'Take the quiz'}
+        </button>
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {courses.map((course) => (
+          <div key={course.id} className="card p-4 flex flex-col justify-between">
+            <div>
+              <h3 className="font-semibold text-ink-900">{course.title}</h3>
+              <p className="text-xs text-ink-500 line-clamp-2 mt-1">{course.description}</p>
+            </div>
+            <Link href={`/courses/${course.id}`} className="btn-secondary mt-3 inline-flex text-xs self-start">
+              View course
+            </Link>
           </div>
-          <Link href={`/courses/${course.id}`} className="btn-secondary mt-3 inline-flex text-xs self-start">
-            View course
-          </Link>
-        </div>
-      ))}
-      {courses.length === 0 && (
-        <div className="col-span-full card p-4 text-xs text-ink-500">
-          No recommended courses found.
-        </div>
-      )}
-    </div>
+        ))}
+        {courses.length === 0 && (
+          <div className="col-span-full card p-4 text-xs text-ink-500">
+            No recommended courses found.
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -195,8 +249,6 @@ function DashboardContent() {
           </div>
         </aside>
       </div>
-
-      <BottomTabs />
     </div>
   );
 }

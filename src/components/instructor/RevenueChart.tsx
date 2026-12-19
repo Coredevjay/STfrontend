@@ -23,6 +23,14 @@ interface RevenueData {
   date: string;
 }
 
+/**
+ * Y-axis tick label: full dollar amount with thousands separators, no
+ * decimals (e.g. 500 → "$500", 4500 → "$4,500"). Avoids the previous `$Nk`
+ * truncation which rendered values below 500 as "$0k".
+ */
+export const formatRevenueAxisTick = (value: number) =>
+  `$${value.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+
 interface RevenueChartProps {
   data: RevenueData[];
   isLoading?: boolean;
@@ -128,7 +136,7 @@ const RevenueBarChart = dynamic(
                 tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }}
                 tickLine={false}
                 axisLine={{ stroke: 'var(--color-border-default)' }}
-                tickFormatter={(value: number) => `$${(value / 1000).toFixed(0)}k`}
+                tickFormatter={formatRevenueAxisTick}
               />
               <Tooltip
                 content={<CustomTooltip />}
@@ -232,7 +240,7 @@ export function RevenueChart({
             tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }}
             tickLine={false}
             axisLine={{ stroke: 'var(--color-border-default)' }}
-            tickFormatter={(value: number) => `$${(value / 1000).toFixed(0)}k`}
+            tickFormatter={formatRevenueAxisTick}
           />
           <Tooltip
             content={<CustomTooltip />}

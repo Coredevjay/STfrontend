@@ -83,6 +83,13 @@ export interface CourseModule {
   lessons: Lesson[];
 }
 
+/** An instructor who shares teaching duties on a course, besides its primary instructor. */
+export interface CourseCoInstructor {
+  stellarAddress: string;
+  name: string | null;
+  avatarUrl: string | null;
+}
+
 export interface Course {
   id: string;
   instructorAddress: string;
@@ -111,6 +118,8 @@ export interface Course {
     avatarUrl: string | null;
     bio?: string | null;
   };
+  /** Co-instructors besides the primary `instructor`. Absent or empty when there are none. */
+  coInstructors?: CourseCoInstructor[];
   modules: CourseModule[];
   _count: { enrollments: number };
   rating?: number;
@@ -253,6 +262,8 @@ export interface Review {
   helpfulVotes: number;
   /** Whether the current viewer has voted this helpful */
   viewerVoted?: boolean;
+  /** Whether the current viewer authored this review — powers the edit form */
+  isViewerAuthor?: boolean;
   /** Optional instructor reply nested under this review */
   instructorReply?: InstructorReply;
 }
