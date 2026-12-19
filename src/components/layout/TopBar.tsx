@@ -217,7 +217,8 @@ export function TopBar() {
           )}
         </div>
 
-        <div className="ml-2 lg:ml-auto lg:hidden">
+        <div className="ml-2 flex items-center gap-2 lg:ml-auto lg:hidden">
+          <ThemeToggle />
           {isConnected ? (
             <Link href="/dashboard/courses" aria-label="Account" className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#3C3489] text-white hover:bg-[#7F77DD]">
               <UserCircle2 className="h-5 w-5" />
