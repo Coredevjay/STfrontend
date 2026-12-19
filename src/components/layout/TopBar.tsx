@@ -128,7 +128,7 @@ export function TopBar() {
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-white hover:bg-[#3C3489] lg:hidden"
           onClick={() => setMobileOpen((prev) => !prev)}
         >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {mobileOpen ? <X aria-hidden="true" className="h-5 w-5" /> : <Menu aria-hidden="true" className="h-5 w-5" />}
         </button>
 
         <Link href="/" className="shrink-0 font-display text-xl font-semibold tracking-tight text-white">
@@ -143,7 +143,7 @@ export function TopBar() {
             onClick={() => setCategoriesOpen((prev) => !prev)}
           >
             Categories
-            <ChevronDown className={`h-4 w-4 transition-transform ${categoriesOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${categoriesOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {categoriesOpen && (
@@ -173,10 +173,11 @@ export function TopBar() {
           onSubmit={handleSearch}
           className="mx-auto hidden w-full max-w-2xl items-center rounded-full border border-[#3C3489] bg-white px-4 py-2 lg:flex"
         >
-          <Search className="h-4 w-4 text-[#3C3489]" />
+          <Search aria-hidden="true" className="h-4 w-4 text-[#3C3489]" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            aria-label="Search for courses, skills, and instructors"
             placeholder="Search for courses, skills, and instructors"
             className="ml-2 w-full bg-transparent text-sm text-[#26215C] placeholder:text-[#6B66A6] focus:outline-none"
           />
@@ -198,7 +199,7 @@ export function TopBar() {
               <Link href="/notifications" className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-white hover:bg-[#3C3489]" aria-label="Notifications">
                 <Bell className="h-5 w-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#7F77DD] px-1 text-[10px] font-semibold text-white">
+                  <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#7F77DD] px-1 text-[10px] font-semibold text-white">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -239,6 +240,7 @@ export function TopBar() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              aria-label="Search courses"
               placeholder="Search courses"
               aria-label="Search courses"
               className="ml-2 w-full bg-transparent text-sm text-[#26215C] placeholder:text-[#6B66A6] focus:outline-none"
