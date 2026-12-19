@@ -411,6 +411,8 @@ export function ReviewForm({
     try {
       await onSubmit?.(rating, text);
       setFormState('submitted');
+    } catch {
+      // The caller reports the failure; stay on the form so the draft is kept.
     } finally {
       setLoading(false);
     }

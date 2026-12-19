@@ -16,6 +16,7 @@ import type {
   Gift,
   LeaderboardPeriod,
   LeaderboardResponse,
+  Review,
 } from "@/types";
 
 const isBrowser = typeof window !== "undefined";
@@ -75,6 +76,26 @@ export const authApi = {
     const { data } = await apiClient.post<
       ApiResponse<{ accessToken: string; user: User }>
     >("/auth/email/login", payload);
+    return data.data;
+  },
+  // Creates the account and emails a verification link. No session is issued
+  // until the link is opened (see verifyEmail).
+  signupWithEmail: async (payload: {
+    name: string;
+    email: string;
+    password: string;
+  }) => {
+    const { data } = await apiClient.post<ApiResponse<{ email: string }>>(
+      "/auth/email/signup",
+      payload,
+    );
+    return data.data;
+  },
+  verifyEmail: async (token: string) => {
+    const { data } = await apiClient.post<ApiResponse<{ verified: boolean }>>(
+      "/auth/email/verify",
+      { token },
+    );
     return data.data;
   },
 };
