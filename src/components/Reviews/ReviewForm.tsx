@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Star, CheckCircle, Loader2, Pencil, ImagePlus, Video, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getImageAltTextError } from '@/lib/validations/image-alt-text';
 
 // ── Attachment config ─────────────────────────────────────────────────────────
 
@@ -18,6 +19,8 @@ interface Attachment {
   kind: 'image' | 'video';
   previewUrl: string;
   progress: number;
+  /** Alt text describing an image for screen reader users (images only) */
+  altText: string;
 }
 
 function formatBytes(bytes: number): string {
@@ -107,9 +110,22 @@ function StarSelector({ value, onChange, hasError }: StarSelectorProps) {
 interface AttachmentPreviewsProps {
   attachments: Attachment[];
   onRemove: (id: string) => void;
+  /** When provided, image attachments get an editable alt text field (form mode) */
+  onAltTextChange?: (id: string, altText: string) => void;
+  altTextErrors?: Record<string, string>;
 }
 
-function AttachmentPreviews({ attachments, onRemove }: AttachmentPreviewsProps) {
+/** DOM-safe id for an attachment's alt text input (attachment ids contain file names) */
+function altInputIdFor(attachmentId: string) {
+  return `review-alt-${attachmentId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+}
+
+function AttachmentPreviews({
+  attachments,
+  onRemove,
+  onAltTextChange,
+  altTextErrors = {},
+}: AttachmentPreviewsProps) {
   if (attachments.length === 0) return null;
 
   return (
@@ -123,7 +139,7 @@ function AttachmentPreviews({ attachments, onRemove }: AttachmentPreviewsProps) 
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={att.previewUrl}
-              alt={att.file.name}
+              alt={att.altText.trim() || att.file.name}
               className="w-full h-20 object-cover"
             />
           ) : (
@@ -158,6 +174,37 @@ function AttachmentPreviews({ attachments, onRemove }: AttachmentPreviewsProps) 
                 aria-valuemax={100}
                 aria-label={`Uploading ${att.file.name}`}
               />
+            </div>
+          )}
+
+          {/* Alt text (images only, form mode) */}
+          {att.kind === 'image' && onAltTextChange && (
+            <div className="p-1.5">
+              <label htmlFor={altInputIdFor(att.id)} className="sr-only">
+                Description of {att.file.name}
+              </label>
+              <input
+                id={altInputIdFor(att.id)}
+                type="text"
+                value={att.altText}
+                onChange={(e) => onAltTextChange(att.id, e.target.value)}
+                placeholder="Describe this image"
+                aria-invalid={altTextErrors[att.id] ? true : undefined}
+                aria-describedby={altTextErrors[att.id] ? `${altInputIdFor(att.id)}-error` : undefined}
+                className={cn(
+                  'w-full rounded-md border px-2 py-1 text-xs text-sorobanlard-deep placeholder:text-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sorobanlard-primary',
+                  altTextErrors[att.id] ? 'border-rose-400' : 'border-gray-200',
+                )}
+              />
+              {altTextErrors[att.id] && (
+                <p
+                  id={`${altInputIdFor(att.id)}-error`}
+                  className="mt-1 text-[11px] text-rose-500"
+                  role="alert"
+                >
+                  {altTextErrors[att.id]}
+                </p>
+              )}
             </div>
           )}
         </li>
@@ -215,6 +262,7 @@ export function ReviewForm({
 
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [altTextErrors, setAltTextErrors] = useState<Record<string, string>>({});
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
 
@@ -308,6 +356,7 @@ export function ReviewForm({
         kind,
         previewUrl: URL.createObjectURL(file),
         progress: 0,
+        altText: '',
       });
     }
 
@@ -327,6 +376,16 @@ export function ReviewForm({
     setAttachmentError(null);
   }
 
+  function updateAltText(id: string, altText: string) {
+    setAttachments((prev) => prev.map((a) => (a.id === id ? { ...a, altText } : a)));
+    setAltTextErrors((prev) => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  }
+
   function validate(): boolean {
     const errs: { rating?: string; text?: string } = {};
     if (rating === 0) errs.rating = 'Please select a star rating.';
@@ -334,7 +393,16 @@ export function ReviewForm({
       errs.text = `Write at least ${MIN_CHARS} characters (${MIN_CHARS - text.trim().length} more needed).`;
     if (charOver) errs.text = `Shorten your review to ${MAX_CHARS} characters or fewer.`;
     setErrors(errs);
-    return Object.keys(errs).length === 0;
+
+    const altErrs: Record<string, string> = {};
+    for (const a of attachments) {
+      if (a.kind !== 'image') continue;
+      const altError = getImageAltTextError(a.altText);
+      if (altError) altErrs[a.id] = altError;
+    }
+    setAltTextErrors(altErrs);
+
+    return Object.keys(errs).length === 0 && Object.keys(altErrs).length === 0;
   }
 
   async function handleSubmit() {
@@ -565,7 +633,12 @@ export function ReviewForm({
 
           {attachments.length > 0 && (
             <div className="mt-3">
-              <AttachmentPreviews attachments={attachments} onRemove={removeAttachment} />
+              <AttachmentPreviews
+                attachments={attachments}
+                onRemove={removeAttachment}
+                onAltTextChange={updateAltText}
+                altTextErrors={altTextErrors}
+              />
             </div>
           )}
         </div>

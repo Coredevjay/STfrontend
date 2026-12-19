@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Bell, CheckCheck, Loader2 } from "lucide-react";
 import { notificationsApi } from "@/lib/api/services";
+import { getNotificationTypeLabel } from "@/lib/notifications";
 import { timeAgo } from "@/lib/utils";
 import type { Notification } from "@/types";
 
@@ -24,6 +25,7 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [typeFilter, setTypeFilter] = useState<string>("all");
 
   const load = () => {
     setLoading(true);
@@ -73,6 +75,18 @@ export default function NotificationsPage() {
   };
 
   const unread = notifications.filter((n) => !n.read).length;
+
+  // Only offer types that actually appear in the feed.
+  const types = useMemo(
+    () => Array.from(new Set(notifications.map((n) => n.type))).sort(),
+    [notifications],
+  );
+  const activeType =
+    typeFilter === "all" || types.includes(typeFilter) ? typeFilter : "all";
+  const visible =
+    activeType === "all"
+      ? notifications
+      : notifications.filter((n) => n.type === activeType);
 
   return (
     <div>
@@ -130,49 +144,77 @@ export default function NotificationsPage() {
           <p className="text-sm text-ink-500">No notifications yet</p>
         </div>
       ) : (
-        <ul aria-label="Notifications" className="card divide-y divide-ink-50">
-          {notifications.map((n) => (
-            <li key={n.id}>
-              <button
-                type="button"
-                aria-label={`${n.read ? "Read" : "Unread"} notification: ${n.title}`}
-                onClick={() => !n.read && handleMarkRead(n.id)}
-                className={`w-full p-4 flex items-start gap-3 text-left transition-colors ${
-                  n.read ? "opacity-60" : "cursor-pointer hover:bg-ink-50"
-                }`}
+        <>
+          {types.length > 1 && (
+            <div className="mb-4 flex justify-end">
+              <select
+                value={activeType}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                aria-label="Filter notifications by type"
+                className="select w-auto text-sm"
               >
-                <div
-                  aria-hidden="true"
-                  className={`w-2 h-2 rounded-full flex-shrink-0 mt-2 ${
-                    n.read ? "bg-ink-200" : "bg-saffron-500"
-                  }`}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2 mb-0.5">
-                    <p className="text-sm font-medium text-ink-900">
-                      {n.title}
-                    </p>
-                    <span
-                      className={`badge text-[10px] flex-shrink-0 ${
-                        TYPE_COLORS[n.type] ?? "bg-ink-100 text-ink-600"
+                <option value="all">All types</option>
+                {types.map((t) => (
+                  <option key={t} value={t}>
+                    {getNotificationTypeLabel(t)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {visible.length === 0 ? (
+            <div className="card p-12 text-center">
+              <Bell className="w-8 h-8 text-saffron-200 mx-auto mb-3" />
+              <p className="text-sm text-ink-500">
+                No notifications of this type
+              </p>
+            </div>
+          ) : (
+            <ul aria-label="Notifications" className="card divide-y divide-ink-50">
+              {visible.map((n) => (
+                <li key={n.id}>
+                  <button
+                    type="button"
+                    aria-label={`${n.read ? "Read" : "Unread"} notification: ${n.title}`}
+                    onClick={() => !n.read && handleMarkRead(n.id)}
+                    className={`w-full p-4 flex items-start gap-3 text-left transition-colors ${
+                      n.read ? "opacity-60" : "cursor-pointer hover:bg-ink-50"
+                    }`}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className={`w-2 h-2 rounded-full flex-shrink-0 mt-2 ${
+                        n.read ? "bg-ink-200" : "bg-saffron-500"
                       }`}
-                    >
-                      {n.type === "COURSE_ANNOUNCEMENT"
-                        ? "announcement"
-                        : n.type.replace(/_/g, " ").toLowerCase()}
-                    </span>
-                  </div>
-                  <p className="text-xs text-ink-500 leading-relaxed">
-                    {n.message}
-                  </p>
-                  <p className="text-[10px] text-ink-400 mt-1">
-                    {timeAgo(n.createdAt)}
-                  </p>
-                </div>
-              </button>
-            </li>
-          ))}
-        </ul>
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2 mb-0.5">
+                        <p className="text-sm font-medium text-ink-900">
+                          {n.title}
+                        </p>
+                        <span
+                          className={`badge text-[10px] flex-shrink-0 ${
+                            TYPE_COLORS[n.type] ?? "bg-ink-100 text-ink-600"
+                          }`}
+                        >
+                          {n.type === "COURSE_ANNOUNCEMENT"
+                            ? "announcement"
+                            : n.type.replace(/_/g, " ").toLowerCase()}
+                        </span>
+                      </div>
+                      <p className="text-xs text-ink-500 leading-relaxed">
+                        {n.message}
+                      </p>
+                      <p className="text-[10px] text-ink-400 mt-1">
+                        {timeAgo(n.createdAt)}
+                      </p>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </div>
   );

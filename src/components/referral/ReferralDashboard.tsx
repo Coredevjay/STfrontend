@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { buildReferralLink } from "@/lib/referral";
 
 interface Referral {
   id: string;
@@ -35,7 +36,7 @@ export default function ReferralDashboard({
 }: Props) {
   const [copied, setCopied] = useState(false);
 
-  const referralLink = `https://sorobanlard.com/ref/${referralCode}`;
+  const referralLink = buildReferralLink(referralCode);
 
   const copyLink = async () => {
     try {

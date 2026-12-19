@@ -159,6 +159,21 @@ export const coursesApi = {
     await apiClient.delete(`/courses/${id}`);
   },
 
+  addCoInstructor: async (id: string, stellarAddress: string): Promise<Course> => {
+    const { data } = await apiClient.post<ApiResponse<Course>>(
+      `/courses/${id}/co-instructors`,
+      { stellarAddress },
+    );
+    return data.data;
+  },
+
+  removeCoInstructor: async (id: string, stellarAddress: string): Promise<Course> => {
+    const { data } = await apiClient.delete<ApiResponse<Course>>(
+      `/courses/${id}/co-instructors/${encodeURIComponent(stellarAddress)}`,
+    );
+    return data.data;
+  },
+
   submitForReview: async (id: string, txHash?: string): Promise<Course> => {
     const { data } = await apiClient.post<ApiResponse<Course>>(
       `/courses/${id}/submit`,
@@ -190,6 +205,7 @@ export const enrollmentsApi = {
     courseId: string;
     txHash: string;
     amountPaid: number;
+    referralCode?: string;
   }): Promise<Enrollment> => {
     const { data } = await apiClient.post<ApiResponse<Enrollment>>(
       "/enrollments",
@@ -228,24 +244,13 @@ export const enrollmentsApi = {
 };
 
 // ----------------------------------------------------------
-// Reviews
+// Enrollment codes (gift / access codes redeemed by students)
 // ----------------------------------------------------------
-export const reviewsApi = {
-  listByCourse: async (courseId: string): Promise<Review[]> => {
-    const { data } = await apiClient.get<ApiResponse<Review[]>>(
-      `/courses/${courseId}/reviews`,
-    );
-    return data.data;
-  },
-
-  // Upsert: creates the viewer's review or updates it if one already exists.
-  submit: async (
-    courseId: string,
-    payload: { rating: number; text: string },
-  ): Promise<Review> => {
-    const { data } = await apiClient.put<ApiResponse<Review>>(
-      `/courses/${courseId}/reviews/me`,
-      payload,
+export const enrollmentCodesApi = {
+  redeem: async (code: string): Promise<Enrollment> => {
+    const { data } = await apiClient.post<ApiResponse<Enrollment>>(
+      "/enrollment-codes/redeem",
+      { code },
     );
     return data.data;
   },
@@ -540,8 +545,9 @@ export const notificationsApi = {
         item.id === id ? { ...item, read: true } : item,
       );
       writeStorage(NOTIFICATIONS_STORAGE_KEY, updated);
-      emitNotificationsUpdated();
     }
+    // Emit on success too, so listeners (e.g. the TopBar badge) re-fetch the count.
+    emitNotificationsUpdated();
   },
   markAllRead: async () => {
     try {
@@ -553,8 +559,8 @@ export const notificationsApi = {
       );
       const updated = stored.map((item) => ({ ...item, read: true }));
       writeStorage(NOTIFICATIONS_STORAGE_KEY, updated);
-      emitNotificationsUpdated();
     }
+    emitNotificationsUpdated();
   },
 };
 
