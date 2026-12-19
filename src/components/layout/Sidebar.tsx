@@ -8,6 +8,7 @@ import {
   Route,
   Video,
   BarChart2,
+  CalendarDays,
   Bell,
   Award,
   Heart,
@@ -35,6 +36,7 @@ interface NavItem {
 const STUDENT_NAV: NavItem[] = [
   { href: '/dashboard/my-courses', label: 'My Courses', icon: BookOpen },
   { href: '/dashboard/progress', label: 'Progress', icon: BarChart2 },
+  { href: '/dashboard/calendar', label: 'Calendar', icon: CalendarDays },
   { href: '/dashboard/wishlist', label: 'Wishlist', icon: Heart, showWishlistCount: true },
   { href: '/dashboard/certificates', label: 'Certificates', icon: Award },
   { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
