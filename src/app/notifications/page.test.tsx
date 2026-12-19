@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import {
+  render,
+  screen,
+  waitFor,
+  fireEvent,
+  within,
+} from "@testing-library/react";
 import NotificationsPage from "./page";
 import { notificationsApi } from "@/lib/api/services";
 
@@ -122,5 +128,76 @@ describe("NotificationsPage Error State & Accessibility (#125)", () => {
         }),
       ).toBeInTheDocument();
     });
+  });
+});
+
+describe("NotificationsPage type filter (#256)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("lists only the notification types present in the feed", async () => {
+    vi.mocked(notificationsApi.list).mockResolvedValueOnce({
+      data: mockNotifications,
+      status: 200,
+    } as any);
+
+    render(<NotificationsPage />);
+
+    const select = await screen.findByRole("combobox", {
+      name: "Filter notifications by type",
+    });
+    const options = Array.from(select.querySelectorAll("option")).map(
+      (o) => o.textContent,
+    );
+    expect(options).toEqual([
+      "All types",
+      "course approved",
+      "payment received",
+    ]);
+  });
+
+  it("filters the list to the selected type and restores it on 'All types'", async () => {
+    vi.mocked(notificationsApi.list).mockResolvedValueOnce({
+      data: mockNotifications,
+      status: 200,
+    } as any);
+
+    render(<NotificationsPage />);
+
+    const select = await screen.findByRole("combobox", {
+      name: "Filter notifications by type",
+    });
+    const list = screen.getByRole("list", { name: "Notifications" });
+
+    fireEvent.change(select, { target: { value: "PAYMENT_RECEIVED" } });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    expect(
+      screen.getByRole("button", {
+        name: "Read notification: Payment Received",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "Unread notification: Course Approved",
+      }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: "all" } });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("hides the type filter when all notifications share one type", async () => {
+    vi.mocked(notificationsApi.list).mockResolvedValueOnce({
+      data: [mockNotifications[0]],
+      status: 200,
+    } as any);
+
+    render(<NotificationsPage />);
+
+    await screen.findByRole("list", { name: "Notifications" });
+    expect(
+      screen.queryByRole("combobox", { name: "Filter notifications by type" }),
+    ).not.toBeInTheDocument();
   });
 });

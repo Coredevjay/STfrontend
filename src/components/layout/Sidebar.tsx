@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import {
   BookOpen,
+  Route,
   Video,
   BarChart2,
   CalendarDays,
@@ -49,6 +50,7 @@ const INSTRUCTOR_NAV: NavItem[] = [
   { href: '/dashboard/instructor/courses', label: 'My Courses', icon: BookOpen },
   { href: '/dashboard/courses/create', label: 'New Course', icon: Video },
   { href: '/dashboard/instructor/announcements', label: 'Announcements', icon: Bell },
+  { href: '/dashboard/instructor/learning-paths', label: 'Learning Paths', icon: Route },
   { href: '/notifications', label: 'Notifications', icon: Bell },
 ];
 
@@ -107,7 +109,7 @@ export function Sidebar() {
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         aria-expanded={!collapsed}
         title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        className="absolute right-2 top-[1.125rem] z-10 flex h-6 w-6 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm transition-colors hover:bg-ink-50 hover:text-ink-700"
+        className="absolute right-2 top-[1.125rem] z-10 flex h-9 w-9 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm transition-colors hover:bg-ink-50 hover:text-ink-700"
       >
         {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
       </button>

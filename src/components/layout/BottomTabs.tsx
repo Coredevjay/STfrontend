@@ -5,6 +5,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, BookOpen, Heart, User, Bell } from 'lucide-react';
 import { useNotificationStore } from '@/lib/hooks/use-notification-store';
+import { cn } from '@/lib/utils';
+
+const TABS = [
+  { href: '/dashboard/home', label: 'Home', icon: Home },
+  { href: '/dashboard/courses', label: 'Courses', icon: BookOpen },
+  { href: '/dashboard/wishlist', label: 'Wishlist', icon: Heart },
+  { href: '/notifications', label: 'Notifications', icon: Bell, showBadge: true },
+  { href: '/dashboard/profile', label: 'Account', icon: User },
+] as const;
 
 export function BottomTabs() {
   const pathname = usePathname();

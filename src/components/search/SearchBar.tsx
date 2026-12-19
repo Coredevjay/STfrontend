@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, X, Loader2, BookOpen, FolderOpen, User, TrendingUp, Clock, Bookmark, Trash2 } from 'lucide-react';
-import { useSearchStore } from '@/lib/hooks/use-search-store';
+import { useSearchStore, normalizeSearchText } from '@/lib/hooks/use-search-store';
 import { cn } from '@/lib/utils';
 import type { Course } from '@/types';
 
@@ -86,10 +86,10 @@ export function SearchBar({
   const suggestions = useMemo<Suggestion[]>(() => {
     if (!localQuery.trim() || !showSuggestions) return [];
 
-    const queryLower = localQuery.toLowerCase();
+    const queryNormalized = normalizeSearchText(localQuery);
 
     const categorySuggestions: Suggestion[] = SAMPLE_CATEGORIES.filter((cat) =>
-      cat.toLowerCase().includes(queryLower),
+      normalizeSearchText(cat).includes(queryNormalized),
     )
       .slice(0, 3)
       .map((cat) => ({ type: 'category', id: `cat-${cat}`, label: cat, data: cat }));
@@ -97,8 +97,10 @@ export function SearchBar({
     const courseSuggestions: Suggestion[] = courses
       .filter(
         (course) =>
-          course.title.toLowerCase().includes(queryLower) ||
-          course.instructor?.name?.toLowerCase().includes(queryLower),
+          normalizeSearchText(course.title).includes(queryNormalized) ||
+          (course.instructor?.name
+            ? normalizeSearchText(course.instructor.name).includes(queryNormalized)
+            : false),
       )
       .slice(0, 5)
       .map((course) => ({
@@ -115,7 +117,7 @@ export function SearchBar({
     for (const course of courses) {
       const name = course.instructor?.name;
       if (!name || seenInstructors.has(name)) continue;
-      if (name.toLowerCase().includes(queryLower)) {
+      if (normalizeSearchText(name).includes(queryNormalized)) {
         seenInstructors.add(name);
         instructorSuggestions.push({
           type: 'instructor',

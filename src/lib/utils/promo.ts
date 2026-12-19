@@ -1,3 +1,4 @@
+/** A promo code's discount: a percentage of the price, or a fixed amount in the same units as the price. */
 export interface PromoDiscount {
   discountType: 'PERCENTAGE' | 'FIXED';
   discountValue: number;
