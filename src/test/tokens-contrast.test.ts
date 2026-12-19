@@ -183,6 +183,33 @@ describe('design token contrast ratios', () => {
   });
 
   // -----------------------------------------------------------------------
+  // Non-text UI contrast (WCAG 2.1 SC 1.4.11, >= 3:1)
+  // border-strong marks component boundaries and must stay visible.
+  // -----------------------------------------------------------------------
+  describe('UI boundary (border-strong) contrast ratios', () => {
+    it('light-mode border-strong meets 3:1 on page, surface and subtle backgrounds', () => {
+      const css = readFileSync(path.resolve(__dirname, '../styles/tokens.css'), 'utf8');
+      const borderStrong = getHexToken(css, 'color-border-strong');
+
+      expect(contrastRatio(borderStrong, '#ffffff')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(borderStrong, '#f8f8ff')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(borderStrong, '#eeedfe')).toBeGreaterThanOrEqual(3);
+    });
+
+    it('dark-mode border-strong meets 3:1 on page, surface and subtle backgrounds', () => {
+      const css = readFileSync(path.resolve(__dirname, '../styles/tokens.css'), 'utf8');
+      const borderStrong = getDarkModeToken(css, 'color-border-strong');
+      const bgPage = getDarkModeToken(css, 'color-bg-page');
+      const bgSurface = getDarkModeToken(css, 'color-bg-surface');
+      const bgSubtle = getDarkModeToken(css, 'color-bg-subtle');
+
+      expect(contrastRatio(borderStrong, bgPage)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(borderStrong, bgSurface)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(borderStrong, bgSubtle)).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  // -----------------------------------------------------------------------
   // Confetti / celebration tokens (used by CourseCompletionModal)
   // Verifies new tokens exist in both light and dark mode, and that the dark
   // variants are noticeably lighter (luminance > light variant) so they show

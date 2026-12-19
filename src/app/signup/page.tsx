@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { AxiosError } from 'axios';
 import { Facebook, Mail } from 'lucide-react';
+import { authApi } from '@/lib/api/services';
 
 type SignupValues = {
   name: string;
@@ -16,7 +17,6 @@ type SignupValues = {
 type SignupErrors = Partial<Record<keyof SignupValues, string>>;
 
 export default function SignupPage() {
-  const router = useRouter();
   const [values, setValues] = useState<SignupValues>({
     name: '',
     email: '',
@@ -26,6 +26,9 @@ export default function SignupPage() {
   });
   const [errors, setErrors] = useState<SignupErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Set once the account is created; the form is replaced by a "check your email" message.
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const hasErrors = useMemo(() => Object.values(errors).some(Boolean), [errors]);
 
@@ -62,16 +65,18 @@ export default function SignupPage() {
     const isValid = validate(values);
     if (!isValid) return;
     setIsSubmitting(true);
-    
+    setSubmitError(null);
+
+    const email = values.email.trim();
     try {
-      // Simulate API call - replace with actual API call
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      router.push('/dashboard');
+      await authApi.signupWithEmail({ name: values.name.trim(), email, password: values.password });
+      setSentTo(email);
     } catch (error) {
-      setErrors((prev) => ({
-        ...prev,
-        email: 'Email already registered.',
-      }));
+      if (error instanceof AxiosError && error.response?.status === 409) {
+        setErrors((prev) => ({ ...prev, email: 'Email already registered.' }));
+      } else {
+        setSubmitError('Something went wrong. Please try again.');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -85,6 +90,19 @@ export default function SignupPage() {
             <Link href="/" className="mb-8 inline-block font-display text-3xl font-bold text-[#26215C]">
               SorobanLard
             </Link>
+            {sentTo ? (
+              <div role="status">
+                <h1 className="mb-2 text-3xl font-bold text-[#26215C]">Check your email</h1>
+                <p className="mb-6 text-sm text-[#554F99]">
+                  We sent a verification link to <span className="font-semibold">{sentTo}</span>. Open it to
+                  activate your account, then log in.
+                </p>
+                <Link href="/login" className="font-semibold text-[#3C3489] hover:underline">
+                  Go to login
+                </Link>
+              </div>
+            ) : (
+              <>
             <h1 className="mb-2 text-3xl font-bold text-[#26215C]">Create your account</h1>
             <p className="mb-6 text-sm text-[#554F99]">
               Join SorobanLard and start learning practical, career-ready skills.
@@ -247,6 +265,9 @@ export default function SignupPage() {
                 Please fix the highlighted fields and try again.
               </p>
             )}
+            {submitError && (
+              <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{submitError}</p>
+            )}
 
             <p className="mt-6 text-sm text-[#554F99]">
               Already have an account?{' '}
@@ -254,6 +275,8 @@ export default function SignupPage() {
                 Login
               </Link>
             </p>
+              </>
+            )}
           </div>
         </section>
 
