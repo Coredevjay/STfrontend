@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings,
+  PictureInPicture2, RectangleHorizontal,
 } from 'lucide-react';
 import { cn, formatDuration } from '@/lib/utils';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
@@ -26,6 +27,12 @@ interface VideoControlsProps {
   subtitlesOn: boolean;
   isFullscreen: boolean;
   hasCaptions: boolean;
+  /** Available caption tracks (label + language) */
+  captionTracks?: CaptionTrackOption[];
+  /** Currently selected caption track language */
+  activeCaptionLang?: string;
+  /** Called when the user picks a caption track */
+  onCaptionTrackChange?: (lang: string) => void;
   /** Whether autoplay is currently enabled */
   autoplay: boolean;
   /** Called when the user toggles the autoplay switch */
@@ -264,6 +271,44 @@ export function VideoControls({
           </span>
           Autoplay
         </button>
+
+        {/* Picture-in-picture — only offered when the browser supports it */}
+        {pipSupported && onPipToggle && (
+          <button
+            type="button"
+            onClick={onPipToggle}
+            className={cn(
+              'rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300',
+              isPip
+                ? 'bg-saffron-500/25 text-saffron-200'
+                : 'text-white hover:text-saffron-300',
+            )}
+            aria-label={isPip ? 'Exit picture-in-picture' : 'Enter picture-in-picture'}
+            aria-pressed={isPip}
+            title={isPip ? 'Exit picture-in-picture' : 'Picture-in-picture'}
+          >
+            <PictureInPicture2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+
+        {/* Theater mode */}
+        {onTheaterToggle && (
+          <button
+            type="button"
+            onClick={onTheaterToggle}
+            className={cn(
+              'rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300',
+              isTheater
+                ? 'bg-saffron-500/25 text-saffron-200'
+                : 'text-white hover:text-saffron-300',
+            )}
+            aria-label={isTheater ? 'Exit theater mode' : 'Enter theater mode'}
+            aria-pressed={isTheater}
+            title={isTheater ? 'Exit theater mode' : 'Theater mode'}
+          >
+            <RectangleHorizontal className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
 
         {/* Fullscreen */}
         <button
