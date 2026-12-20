@@ -14,6 +14,7 @@ import { flatLessons, getCourseProgress } from '@/lib/course-progress';
 import CourseCompletionModal from '@/components/learn/CourseCompletionModal';
 import { AutoplayCountdown } from '@/components/learn/AutoplayCountdown';
 import NotesPanel from '@/components/learn/NotesPanel';
+import { VideoPlayer } from '@/components/learn/VideoPlayer';
 import { QuizComponent } from '@/components/learn/QuizComponent';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import {
@@ -23,19 +24,6 @@ import {
   saveOfflineCourse,
 } from '@/lib/offline-lessons';
 import type { Course, Enrollment, Lesson } from '@/types';
-
-// ── Dynamic import: heavy client-only video player ─────────────────────────
-const VideoPlayer = dynamic(
-  () => import('@/components/learn/VideoPlayer').then((m) => m.VideoPlayer),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex aspect-video w-full items-center justify-center rounded-xl bg-ink-900">
-        <Loader2 className="h-6 w-6 animate-spin text-saffron-500" />
-      </div>
-    ),
-  },
-);
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const AUTOPLAY_STORAGE_KEY = 'sorobanlard:autoplay';
@@ -47,6 +35,7 @@ export default function LearnPage() {
   const pathname = usePathname();
   const router = useRouter();
   const requestedLessonId = searchParams.get("lesson");
+  const currentUser = useAuthStore((s) => s.user);
 
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
@@ -294,12 +283,18 @@ export default function LearnPage() {
 
         {activeLesson ? (
           <div className="flex-1 p-4">
-            <VideoPlayer
-              lesson={activeLesson}
-              onEnded={handleVideoEnded}
-              autoplay={autoplay}
-              onAutoplayChange={handleAutoplayChange}
-            />
+            {activeLesson.videoUrl && (
+              <VideoPlayer
+                ref={videoRef}
+                src={activeLesson.videoUrl}
+                videoQualities={activeLesson.videoQualities}
+                lessonId={activeLesson.id}
+                enrollmentId={enrollment?.id}
+                onEnded={handleVideoEnded}
+                autoplay={autoplay}
+                onAutoplayChange={handleAutoplayChange}
+              />
+            )}
 
             <div className="mt-4 flex items-center justify-between">
               <h1 className="text-lg font-semibold text-ink-900">{activeLesson.title}</h1>
@@ -396,7 +391,28 @@ export default function LearnPage() {
           >
             Resources
           </button>
+          <button
+            onClick={() => setSidebarTab('notes')}
+            className={cn(
+              'flex-1 py-2 text-sm font-medium',
+              sidebarTab === 'notes' ? 'text-saffron-600' : 'text-ink-500',
+            )}
+          >
+            Notes
+          </button>
         </div>
+
+        {sidebarTab === 'notes' && activeLesson && (
+          <div className="flex h-96 flex-col">
+            <NotesPanel
+              courseId={id}
+              lectureId={activeLesson.id}
+              videoRef={videoRef}
+              courseTitle={course.title}
+              lectureTitle={activeLesson.title}
+            />
+          </div>
+        )}
 
         <div className="overflow-y-auto p-2">
           {sidebarTab === 'lessons' &&
@@ -463,6 +479,17 @@ export default function LearnPage() {
               ) : (
                 <p>No resources for this lesson.</p>
               )}
+            </div>
+          )}
+
+          {sidebarTab === 'qa' && (
+            <div className="p-2">
+              <QnaSection
+                lessonId={activeLesson?.id}
+                lessonTitle={activeLesson?.title}
+                questions={NO_QNA_QUESTIONS}
+                currentUser={{ name: currentUser?.name ?? 'You', avatarUrl: currentUser?.avatarUrl ?? null }}
+              />
             </div>
           )}
         </div>

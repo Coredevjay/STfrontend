@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   BookOpen,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { enrollmentsApi } from '@/lib/api/services';
 import { CourseCardSkeleton } from '@/components/skeletons';
+import { RedeemCodeForm } from '@/components/enrollment/RedeemCodeForm';
 import { cn } from '@/lib/utils';
 import type { Enrollment } from '@/types';
 
@@ -250,13 +251,17 @@ export default function MyCoursesPage() {
   const [search, setSearch]           = useState('');
   const [showSort, setShowSort]       = useState(false);
 
-  useEffect(() => {
-    enrollmentsApi
+  const loadEnrollments = useCallback(() => {
+    return enrollmentsApi
       .getMy(1, 100)
       .then((r) => setEnrollments(r.data))
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    loadEnrollments();
+  }, [loadEnrollments]);
 
   // ── Tab counts ────────────────────────────────────────────────
   const tabCounts = useMemo(() => {
@@ -305,6 +310,11 @@ export default function MyCoursesPage() {
         <Link href="/" className="btn-secondary hidden sm:inline-flex">
           Browse more
         </Link>
+      </div>
+
+      {/* ── Redeem enrollment code ──────────────────────────── */}
+      <div className="mb-6">
+        <RedeemCodeForm onRedeemed={() => { void loadEnrollments(); }} />
       </div>
 
       {/* ── Search + Sort bar ───────────────────────────────── */}

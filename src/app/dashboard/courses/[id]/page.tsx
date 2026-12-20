@@ -15,8 +15,11 @@ import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import {
   formatUsdc, formatDuration, levelChip, timeAgo, usdcToStroops,
 } from '@/lib/utils';
-import type { Course, Enrollment } from '@/types';
+import type { Course, CoursePrerequisite, Enrollment } from '@/types';
+import { findUnmetPrerequisites } from '@/lib/prerequisites';
 import { Breadcrumb } from '@/components/ui';
+import { clearReferralCode, getStoredReferralCode } from '@/lib/referral';
+import { getCourseInstructorLabel } from '@/lib/co-instructors';
 
 const USDC_ADDRESS = process.env.NEXT_PUBLIC_USDC_ADDRESS!;
 
@@ -33,6 +36,8 @@ export default function CourseDetailPage() {
   const [error,      setError]      = useState<string | null>(null);
   // Hash of a submitted payment that was not confirmed in time; it may still succeed.
   const [pendingTxHash, setPendingTxHash] = useState<string | null>(null);
+  // null = not checked yet; otherwise the prerequisite courses the student has not taken.
+  const [unmetPrereqs, setUnmetPrereqs] = useState<CoursePrerequisite[] | null>(null);
 
   useEffect(() => {
     coursesApi.get(id).then(setCourse).catch(console.error).finally(() => setLoading(false));
@@ -41,11 +46,24 @@ export default function CourseDetailPage() {
     }
   }, [id, isConnected]);
 
+  useEffect(() => {
+    if (!course?.prerequisites?.length || !isConnected) return;
+    let cancelled = false;
+    findUnmetPrerequisites(course.prerequisites, (courseId) => enrollmentsApi.isEnrolled(courseId))
+      .then((unmet) => { if (!cancelled) setUnmetPrereqs(unmet); });
+    return () => { cancelled = true; };
+  }, [course, isConnected]);
+
   const isEnrolled = !!enrollment;
+  // The course's own instructor sees this page in preview mode: no purchase flow.
+  const isInstructorPreview =
+    isConnected && !!address && !!course && course.instructorAddress === address;
   const totalLessons = course?.modules?.flatMap((m) => m.lessons).length ?? 0;
+  const prereqsChecking = isConnected && !!course?.prerequisites?.length && unmetPrereqs === null;
+  const prereqsBlocking = (unmetPrereqs?.length ?? 0) > 0;
 
   const handleEnroll = async () => {
-    if (!address || !course) return;
+    if (!address || !course || prereqsBlocking) return;
     setError(null);
     setEnrolling(true);
     try {
@@ -57,7 +75,9 @@ export default function CourseDetailPage() {
         courseId: id,
         txHash,
         amountPaid: course.price,
+        referralCode: getStoredReferralCode(),
       });
+      clearReferralCode();
 
       router.push(`/dashboard/courses/${id}/learn`);
     } catch (err: any) {
@@ -96,6 +116,19 @@ export default function CourseDetailPage() {
         className="mb-5"
       />
 
+      {isInstructorPreview && (
+        <div
+          role="status"
+          data-testid="instructor-preview-banner"
+          className="mb-5 p-3 rounded-xl bg-saffron-50 border border-saffron-200"
+        >
+          <p className="text-sm font-semibold text-ink-900">Preview mode</p>
+          <p className="text-xs text-ink-600 mt-1">
+            This is how learners see your course. Enrollment is disabled for instructors.
+          </p>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main content */}
         <div className="lg:col-span-2">
@@ -132,7 +165,7 @@ export default function CourseDetailPage() {
               {course._count?.enrollments?.toLocaleString() ?? 0} students
             </span>
             <span className="flex items-center gap-1.5">
-              By {course.instructor?.name ?? 'Instructor'}
+              By {getCourseInstructorLabel(course)}
             </span>
           </div>
 
@@ -214,7 +247,11 @@ export default function CourseDetailPage() {
               </div>
             )}
 
-            {isEnrolled ? (
+            {isInstructorPreview ? (
+              <Link href="/dashboard/instructor/courses" className="btn-secondary w-full text-base py-3 text-center block">
+                Back to course management
+              </Link>
+            ) : isEnrolled ? (
               <Link href={`/dashboard/courses/${id}/learn`} className="btn-leaf w-full text-base py-3">
                 <CheckCircle2 className="w-4 h-4" />
                 Continue learning
@@ -222,12 +259,16 @@ export default function CourseDetailPage() {
             ) : isConnected ? (
               <button
                 onClick={handleEnroll}
-                disabled={enrolling || !!pendingTxHash}
+                disabled={enrolling || !!pendingTxHash || prereqsChecking || prereqsBlocking}
                 className="btn-primary w-full text-base py-3"
               >
                 {enrolling
                   ? <><Loader2 className="w-4 h-4 animate-spin" />{txStep || 'Processing…'}</>
-                  : `Enroll for ${formatUsdc(course.price)}`
+                  : prereqsChecking
+                    ? 'Checking prerequisites…'
+                    : prereqsBlocking
+                      ? 'Prerequisites required'
+                      : `Enroll for ${formatUsdc(course.price)}`
                 }
               </button>
             ) : (

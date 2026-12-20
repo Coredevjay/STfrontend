@@ -9,7 +9,7 @@ function makeRequest(pathname: string, token?: string): NextRequest {
   return request;
 }
 
-const PUBLIC_ROUTES = ['/', '/courses', '/courses/abc', '/certificates/abc'];
+const PUBLIC_ROUTES = ['/', '/courses', '/courses/abc', '/certificates/abc', '/verify-email'];
 
 const PROTECTED_ROUTES = ['/dashboard', '/notifications'];
 

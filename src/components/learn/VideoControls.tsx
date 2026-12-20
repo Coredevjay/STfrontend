@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings, Repeat, Bookmark,
+  Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings,
+  PictureInPicture2, RectangleHorizontal,
 } from 'lucide-react';
 import { cn, formatDuration } from '@/lib/utils';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
@@ -26,6 +27,12 @@ interface VideoControlsProps {
   subtitlesOn: boolean;
   isFullscreen: boolean;
   hasCaptions: boolean;
+  /** Available caption tracks (label + language) */
+  captionTracks?: CaptionTrackOption[];
+  /** Currently selected caption track language */
+  activeCaptionLang?: string;
+  /** Called when the user picks a caption track */
+  onCaptionTrackChange?: (lang: string) => void;
   /** Whether autoplay is currently enabled */
   autoplay: boolean;
   /** Called when the user toggles the autoplay switch */
@@ -51,6 +58,10 @@ interface VideoControlsProps {
   onSpeed: (rate: number) => void;
   onSubtitles: () => void;
   onFullscreen: () => void;
+  /** Whether the controls are currently visible (hidden while auto-hidden) */
+  visible?: boolean;
+  /** Called when the user opens the keyboard shortcuts help dialog */
+  onShowShortcuts?: () => void;
 }
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -63,6 +74,7 @@ export function VideoControls({
   loop, onLoopChange,
   quality, videoQualities, onQualityChange,
   onPlayPause, onSeek, onVolume, onMute, onSpeed, onSubtitles, onFullscreen,
+  visible = true, onShowShortcuts,
 }: VideoControlsProps) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const keyboardBtnRef = useRef<HTMLButtonElement>(null);
@@ -82,7 +94,13 @@ export function VideoControls({
   }, []);
 
   return (
-    <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pt-6 pb-2 flex flex-col gap-1.5">
+    <div
+      className={cn(
+        'absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pt-6 pb-2 flex flex-col gap-1.5',
+        !visible && 'opacity-0 pointer-events-none',
+      )}
+      aria-hidden={!visible}
+    >
       {/* Seek bar */}
       <input
         type="range"
@@ -93,6 +111,8 @@ export function VideoControls({
         onChange={(e) => onSeek(parseFloat(e.target.value))}
         className="w-full h-1 accent-saffron-500 cursor-pointer"
         aria-label="Seek"
+        aria-valuetext={`${formatDuration(Math.floor(currentTime))} of ${formatDuration(Math.floor(duration))}`}
+        tabIndex={visible ? 0 : -1}
       />
 
       {/* Controls row */}
@@ -185,6 +205,7 @@ export function VideoControls({
                   return (
                     <li key={q} role="option" aria-selected={isSelected}>
                       <button
+                        aria-label={`Set video quality to ${qualityLabel(q)}`}
                         onClick={() => {
                           onQualityChange(q);
                           setQualityOpen(false);
@@ -260,23 +281,43 @@ export function VideoControls({
           Autoplay
         </button>
 
-        {/* Loop toggle */}
-        <button
-          type="button"
-          onClick={() => onLoopChange(!loop)}
-          className={cn(
-            'flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border transition-colors',
-            loop
-              ? 'border-saffron-400 text-saffron-300 bg-saffron-500/20 hover:bg-saffron-500/30'
-              : 'border-white/20 text-white/60 hover:text-white hover:border-white/40',
-          )}
-          aria-pressed={loop}
-          aria-label={loop ? 'Loop mode on — click to turn off' : 'Loop mode off — click to turn on'}
-          title="Loop this section"
-        >
-          <Repeat className="w-3 h-3" aria-hidden="true" />
-          Loop
-        </button>
+        {/* Picture-in-picture — only offered when the browser supports it */}
+        {pipSupported && onPipToggle && (
+          <button
+            type="button"
+            onClick={onPipToggle}
+            className={cn(
+              'rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300',
+              isPip
+                ? 'bg-saffron-500/25 text-saffron-200'
+                : 'text-white hover:text-saffron-300',
+            )}
+            aria-label={isPip ? 'Exit picture-in-picture' : 'Enter picture-in-picture'}
+            aria-pressed={isPip}
+            title={isPip ? 'Exit picture-in-picture' : 'Picture-in-picture'}
+          >
+            <PictureInPicture2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+
+        {/* Theater mode */}
+        {onTheaterToggle && (
+          <button
+            type="button"
+            onClick={onTheaterToggle}
+            className={cn(
+              'rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300',
+              isTheater
+                ? 'bg-saffron-500/25 text-saffron-200'
+                : 'text-white hover:text-saffron-300',
+            )}
+            aria-label={isTheater ? 'Exit theater mode' : 'Enter theater mode'}
+            aria-pressed={isTheater}
+            title={isTheater ? 'Exit theater mode' : 'Theater mode'}
+          >
+            <RectangleHorizontal className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
 
         {/* Fullscreen */}
         <button

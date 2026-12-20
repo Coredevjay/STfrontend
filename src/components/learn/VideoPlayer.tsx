@@ -42,7 +42,38 @@ interface VideoPlayerProps {
 const AUTOSAVE_INTERVAL_MS  = 30_000; // save every 30 s
 const COMPLETION_THRESHOLD  = 0.95;   // 95 %
 const CAPTIONS_STORAGE_KEY = 'sorobanlard-captions-enabled';
-const CONTROLS_HIDE_DELAY_MS = 5_000; // hide controls after 5 s of inactivity
+const POSITION_STORAGE_PREFIX = 'sorobanlard_position';
+// Ignore stored positions this close to the start or the end of the video
+const MIN_RESUME_SECS = 5;
+const RESUME_END_MARGIN = 0.95;
+
+/** localStorage key for a lesson's saved playback position */
+export const positionStorageKey = (lessonId: string) =>
+  `${POSITION_STORAGE_PREFIX}_${lessonId}`;
+
+/** Read the saved playback position (seconds) for a lesson, or null */
+export const loadPlaybackPosition = (lessonId: string): number | null => {
+  try {
+    const raw = window.localStorage.getItem(positionStorageKey(lessonId));
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Persist the playback position (seconds) for a lesson */
+export const savePlaybackPosition = (lessonId: string, seconds: number) => {
+  try {
+    window.localStorage.setItem(
+      positionStorageKey(lessonId),
+      String(Math.floor(seconds)),
+    );
+  } catch {
+    // storage may be unavailable (private mode / quota) — never crash playback
+  }
+};
 
 // ── Component ─────────────────────────────────────────────────────
 const VideoPlayerInner = forwardRef<
@@ -85,6 +116,8 @@ const VideoPlayerInner = forwardRef<
   });
   const [loop,         setLoop]         = useState(loopProp);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isPip,        setIsPip]        = useState(false);
+  const [pipSupported, setPipSupported] = useState(false);
   const [buffering,    setBuffering]    = useState(false);
   const [showControls, setShowControls] = useState(true);
 
@@ -108,8 +141,11 @@ const VideoPlayerInner = forwardRef<
   // ── Save progress helper ──────────────────────────────────────
   const saveProgress = useCallback(async () => {
     const vid = videoRef.current;
-    if (!vid || !enrollmentId || !lessonId) return;
+    if (!vid) return;
     const watched = Math.floor(vid.currentTime);
+    // Always keep a local copy so playback can resume without the API
+    if (lessonId) savePlaybackPosition(lessonId, watched);
+    if (!enrollmentId || !lessonId) return;
     try {
       // Dynamic import keeps the heavy API client out of the initial bundle
       const { lessonsApi } = await import('@/lib/api/services');
@@ -127,6 +163,15 @@ const VideoPlayerInner = forwardRef<
       if (saveTimerRef.current) clearInterval(saveTimerRef.current);
     };
   }, [saveProgress]);
+
+  // ── Save the position when the player unmounts or the lesson changes ──
+  useEffect(() => {
+    return () => {
+      const vid = videoRef.current;
+      if (!vid || !lessonId) return;
+      savePlaybackPosition(lessonId, vid.currentTime);
+    };
+  }, [lessonId]);
 
   // ── Sync subtitle track visibility ───────────────────────────
   useEffect(() => {
@@ -177,6 +222,25 @@ const VideoPlayerInner = forwardRef<
     return () => {
       document.removeEventListener('fullscreenchange', handleFsChange);
       document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
+  }, []);
+
+  // ── Picture-in-picture support + state listeners ──────────────
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    setPipSupported(
+      typeof document !== 'undefined' &&
+        document.pictureInPictureEnabled === true &&
+        typeof vid.requestPictureInPicture === 'function',
+    );
+    const handleEnter = () => setIsPip(true);
+    const handleLeave = () => setIsPip(false);
+    vid.addEventListener('enterpictureinpicture', handleEnter);
+    vid.addEventListener('leavepictureinpicture', handleLeave);
+    return () => {
+      vid.removeEventListener('enterpictureinpicture', handleEnter);
+      vid.removeEventListener('leavepictureinpicture', handleLeave);
     };
   }, []);
 
@@ -317,6 +381,21 @@ const VideoPlayerInner = forwardRef<
       } else {
         void el.webkitRequestFullscreen?.();
       }
+    }
+  }, []);
+
+  const togglePip = useCallback(async () => {
+    const vid = videoRef.current;
+    if (!vid || typeof document === 'undefined') return;
+    if (!document.pictureInPictureEnabled) return;
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else {
+        await vid.requestPictureInPicture();
+      }
+    } catch {
+      // PiP can be rejected (e.g. no user gesture) — leave state untouched
     }
   }, []);
 
@@ -474,6 +553,9 @@ const VideoPlayerInner = forwardRef<
         onSubtitlesToggle={() => setSubtitlesOn((v) => !v)}
         onFullscreenToggle={toggleFullscreen}
         onAutoplayChange={onAutoplayChange}
+        isPip={isPip}
+        pipSupported={pipSupported}
+        onPipToggle={togglePip}
       />
     </div>
   );
@@ -489,10 +571,14 @@ const VideoPlayerLoading = () => (
   </div>
 );
 
+// The cast keeps the ref forwarded to the <video> element typed, so callers
+// (e.g. the notes panel, which stamps notes with the playback time) can use it.
 export const VideoPlayer = dynamic(
   () => Promise.resolve({ default: VideoPlayerInner }),
   {
     ssr: false,
     loading: VideoPlayerLoading,
   }
-);
+) as unknown as React.ForwardRefExoticComponent<
+  VideoPlayerProps & React.RefAttributes<HTMLVideoElement>
+>;

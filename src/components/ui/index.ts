@@ -19,6 +19,9 @@ export type { ConfirmDialogProps } from './ConfirmDialog';
 export { RouteAnnouncer } from './RouteAnnouncer';
 export type { RouteAnnouncerProps } from './RouteAnnouncer';
 
+export { SkipLink } from './SkipLink';
+export type { SkipLinkProps } from './SkipLink';
+
 export { FileUpload } from './FileUpload';
 export type { FileUploadProps } from './FileUpload';
 
@@ -45,6 +48,9 @@ export type { FAQAccordionProps } from './FAQAccordion';
 
 export { CookieConsentBanner } from './CookieConsentBanner';
 export type { CookieConsentBannerProps } from './CookieConsentBanner';
+
+export { MobileAppPrompt } from './MobileAppPrompt';
+export type { MobileAppPromptProps } from './MobileAppPrompt';
 
 export { AnimatedCounter } from './AnimatedCounter';
 export type { AnimatedCounterProps } from './AnimatedCounter';

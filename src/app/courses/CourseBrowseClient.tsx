@@ -9,8 +9,10 @@ import { CourseCard } from '@/components/courses/CourseCard';
 import { CourseCardSkeleton } from '@/components/skeletons';
 import { FilterSidebar } from '@/components/courses/FilterSidebar';
 import { Pagination } from '@/components/ui/Pagination';
+import { Breadcrumb } from '@/components/ui';
 import { CompareBar } from '@/components/courses/CompareBar';
 import { useInfiniteScroll } from '@/lib/hooks/useInfiniteScroll';
+import { durationToBucket } from '@/lib/hooks/use-search-store';
 import { cn } from '@/lib/utils';
 import type { Course, Category } from '@/types';
 
@@ -135,8 +137,11 @@ function CourseBrowsePageContent() {
         sorted = sorted.filter((c) => (c.rating ?? 0) >= minRating);
       }
     }
+    if (urlDuration) {
+      sorted = sorted.filter((c) => durationToBucket(c.totalDuration ?? 0) === urlDuration);
+    }
     return sorted;
-  }, [urlSort, urlPrice, urlRating]);
+  }, [urlSort, urlPrice, urlRating, urlDuration]);
 
   // Initial / filter change fetch
   useEffect(() => {
@@ -240,6 +245,15 @@ function CourseBrowsePageContent() {
   return (
     <div className="min-h-screen bg-ink-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <Breadcrumb
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Courses', href: '/courses' },
+            { label: 'Browse Courses' },
+          ]}
+          className="mb-4"
+        />
 
         {/* ── Page header ── */}
         <div className="mb-6">

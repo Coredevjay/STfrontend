@@ -54,6 +54,28 @@ export async function getCoursesForSitemap(limit = 200): Promise<Course[]> {
   }
 }
 
+/**
+ * Certificate verification for the public `/certificates/[id]` page, rendered on the server.
+ *
+ * Uses plain `fetch` rather than the browser axios client: that client retries and backs off
+ * (up to ~7s of sleeps plus a 20s timeout per attempt), which left the verification page stuck
+ * loading. Revocation must be current, so the response is never cached. Resolves to null on any
+ * failure or timeout so the page can show its "not found" state instead of hanging.
+ */
+export async function getCertificateVerification(id: string): Promise<any | null> {
+  try {
+    const res = await fetch(`${API_URL}/certificates/verify/${encodeURIComponent(id)}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    return body?.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Public course categories used to build crawlable filtered course pages. */
 export async function getCategoriesForSitemap(): Promise<Category[]> {
   try {
