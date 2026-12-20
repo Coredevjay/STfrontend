@@ -1,19 +1,22 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError } from 'axios';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import SignupPage from './page';
-import * as nextNavigation from 'next/navigation';
+import { authApi } from '@/lib/api/services';
 
-// Mock next/navigation
-vi.mock('next/navigation', () => ({
-  useRouter: vi.fn(() => ({
-    push: vi.fn(),
-  })),
+vi.mock('@/lib/api/services', () => ({
+  authApi: {
+    signupWithEmail: vi.fn(),
+  },
 }));
+
+const mockSignup = vi.mocked(authApi.signupWithEmail);
 
 describe('Auth SignupPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSignup.mockResolvedValue({ email: 'john@example.com' });
   });
 
   describe('Field Validation', () => {
@@ -89,48 +92,36 @@ describe('Auth SignupPage', () => {
     });
   });
 
+  const fillAndSubmit = async (email = 'john@example.com') => {
+    const user = userEvent.setup();
+    render(<SignupPage />);
+
+    await user.type(screen.getByLabelText(/full name/i), 'John Doe');
+    await user.type(screen.getByLabelText(/email/i), email);
+    await user.type(screen.getByPlaceholderText(/create a password/i), 'password123');
+    await user.type(screen.getByPlaceholderText(/confirm your password/i), 'password123');
+    await user.click(screen.getByRole('checkbox', { name: /terms and privacy policy/i }));
+    await user.click(screen.getByRole('button', { name: /signup/i }));
+  };
+
   describe('Successful Registration', () => {
-    it('submits form and redirects to dashboard when valid', async () => {
-      const user = userEvent.setup();
-      const mockPush = vi.fn();
-      (nextNavigation.useRouter as unknown as vi.Mock).mockReturnValue({ push: mockPush });
+    it('creates the account via the API and asks the user to check their email', async () => {
+      await fillAndSubmit();
 
-      render(<SignupPage />);
-
-      await user.type(screen.getByLabelText(/full name/i), 'John Doe');
-      await user.type(screen.getByLabelText(/email/i), 'john@example.com');
-      await user.type(screen.getByPlaceholderText(/create a password/i), 'password123');
-      await user.type(screen.getByPlaceholderText(/confirm your password/i), 'password123');
-      await user.click(screen.getByRole('checkbox', { name: /terms and privacy policy/i }));
-
-      const submitButton = screen.getByRole('button', { name: /signup/i });
-      await user.click(submitButton);
-
-      // Wait for the loading state
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /creating account/i })).toBeInTheDocument();
+      expect(await screen.findByText(/check your email/i)).toBeInTheDocument();
+      expect(screen.getByText('john@example.com')).toBeInTheDocument();
+      expect(mockSignup).toHaveBeenCalledWith({
+        name: 'John Doe',
+        email: 'john@example.com',
+        password: 'password123',
       });
-
-      // Wait for navigation
-      await waitFor(() => {
-        expect(mockPush).toHaveBeenCalledWith('/dashboard');
-      });
+      expect(screen.queryByRole('button', { name: /signup/i })).not.toBeInTheDocument();
     });
 
     it('shows loading state during submission', async () => {
-      const user = userEvent.setup();
-      render(<SignupPage />);
+      mockSignup.mockReturnValue(new Promise(() => {}));
+      await fillAndSubmit();
 
-      await user.type(screen.getByLabelText(/full name/i), 'John Doe');
-      await user.type(screen.getByLabelText(/email/i), 'john@example.com');
-      await user.type(screen.getByPlaceholderText(/create a password/i), 'password123');
-      await user.type(screen.getByPlaceholderText(/confirm your password/i), 'password123');
-      await user.click(screen.getByRole('checkbox', { name: /terms and privacy policy/i }));
-
-      const submitButton = screen.getByRole('button', { name: /signup/i });
-      await user.click(submitButton);
-
-      // Check button is disabled and shows loading text
       await waitFor(() => {
         const loadingButton = screen.getByRole('button', { name: /creating account/i });
         expect(loadingButton).toBeDisabled();
@@ -139,27 +130,20 @@ describe('Auth SignupPage', () => {
   });
 
   describe('API Error Handling', () => {
-    it('displays email already registered error', async () => {
-      const user = userEvent.setup();
-      const mockPush = vi.fn();
-      (nextNavigation.useRouter as unknown as vi.Mock).mockReturnValue({ push: mockPush });
+    it('displays email already registered error on 409', async () => {
+      mockSignup.mockRejectedValue(Object.assign(new AxiosError('Conflict'), { response: { status: 409 } }));
+      await fillAndSubmit('existing@example.com');
 
-      render(<SignupPage />);
+      expect(await screen.findByText(/email already registered/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /signup/i })).toBeInTheDocument();
+    });
 
-      await user.type(screen.getByLabelText(/full name/i), 'John Doe');
-      await user.type(screen.getByLabelText(/email/i), 'existing@example.com');
-      await user.type(screen.getByPlaceholderText(/create a password/i), 'password123');
-      await user.type(screen.getByPlaceholderText(/confirm your password/i), 'password123');
-      await user.click(screen.getByRole('checkbox', { name: /terms and privacy policy/i }));
+    it('displays a generic error for other failures', async () => {
+      mockSignup.mockRejectedValue(new Error('Network Error'));
+      await fillAndSubmit();
 
-      const submitButton = screen.getByRole('button', { name: /signup/i });
-      await user.click(submitButton);
-
-      // The API error scenario - in real implementation this would be tested with mocked API
-      await waitFor(() => {
-        // Verify form was submitted (button state changed)
-        expect(screen.getByRole('button', { name: /creating account/i })).toBeInTheDocument();
-      });
+      expect(await screen.findByText(/something went wrong/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /signup/i })).toBeInTheDocument();
     });
   });
 });

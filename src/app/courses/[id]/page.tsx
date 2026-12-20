@@ -6,7 +6,9 @@ import type { Course } from '@/types';
 import RecentlyViewedTracker from '@/components/courses/RecentlyViewedTracker';
 import { Breadcrumb } from '@/components/ui';
 import { CurriculumAccordion } from '@/components/courses/CurriculumAccordion';
+import { CoursePreviewVideo } from '@/components/courses/CoursePreviewVideo';
 import LazyCourseSection from '@/components/courses/LazyCourseSection';
+import { WishlistButton } from '@/components/courses/WishlistButton';
 
 // Metadata and JSON-LD are handled by the server layout at
 // src/app/courses/[id]/layout.tsx — no need to duplicate them here.
@@ -65,7 +67,13 @@ export default async function CoursePage({ params }: Props) {
         <div className="grid gap-10 lg:grid-cols-[1.7fr_0.9fr]">
           <div className="space-y-6">
             <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-saffron-100 to-saffron-200 aspect-video">
-              {course.thumbnailUrl ? (
+              {course.previewVideoUrl ? (
+                <CoursePreviewVideo
+                  src={course.previewVideoUrl}
+                  poster={course.thumbnailUrl}
+                  courseTitle={course.title}
+                />
+              ) : course.thumbnailUrl ? (
                 <Image
                   src={course.thumbnailUrl}
                   alt={course.title}
@@ -98,6 +106,8 @@ export default async function CoursePage({ params }: Props) {
             </div>
 
             <CurriculumAccordion modules={course.modules ?? []} />
+
+            <CourseTestimonials testimonials={course.testimonials ?? []} />
           </div>
 
           <aside className="space-y-6 rounded-3xl border border-ink-100 bg-white p-6 shadow-sm">
@@ -118,7 +128,7 @@ export default async function CoursePage({ params }: Props) {
                 </p>
                 <p>
                   <span className="font-medium text-ink-900">Instructor:</span>{' '}
-                  {course.instructor?.name ?? 'SorobanLard Instructor'}
+                  {getCourseInstructorLabel(course, 'SorobanLard Instructor')}
                 </p>
               </div>
 
@@ -131,6 +141,7 @@ export default async function CoursePage({ params }: Props) {
             <Link href="/auth/login" className="btn-primary w-full text-center px-5 py-3">
               Sign in to enroll
             </Link>
+            <WishlistButton courseId={course.id} />
             <Link
               href={`/gift/${course.id}`}
               className="btn-secondary w-full text-center px-5 py-3 flex items-center justify-center gap-2"

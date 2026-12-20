@@ -10,18 +10,21 @@ import type {
   Category,
   Announcement,
   Bundle,
+  LearningPath,
   StudentEnrollmentRow,
   StudentDetail,
   SavedPaymentMethod,
   Gift,
   LeaderboardPeriod,
   LeaderboardResponse,
+  Review,
 } from "@/types";
 
 const isBrowser = typeof window !== "undefined";
 const ANNOUNCEMENTS_STORAGE_KEY = "sorobanlard_announcements";
 const NOTIFICATIONS_STORAGE_KEY = "sorobanlard_notifications";
 const PAYMENT_METHODS_STORAGE_KEY = "sorobanlard_payment_methods";
+const LEARNING_PATHS_STORAGE_KEY = "sorobanlard_learning_paths";
 
 const readStorage = <T>(key: string, fallback: T): T => {
   if (!isBrowser) return fallback;
@@ -75,6 +78,26 @@ export const authApi = {
     const { data } = await apiClient.post<
       ApiResponse<{ accessToken: string; user: User }>
     >("/auth/email/login", payload);
+    return data.data;
+  },
+  // Creates the account and emails a verification link. No session is issued
+  // until the link is opened (see verifyEmail).
+  signupWithEmail: async (payload: {
+    name: string;
+    email: string;
+    password: string;
+  }) => {
+    const { data } = await apiClient.post<ApiResponse<{ email: string }>>(
+      "/auth/email/signup",
+      payload,
+    );
+    return data.data;
+  },
+  verifyEmail: async (token: string) => {
+    const { data } = await apiClient.post<ApiResponse<{ verified: boolean }>>(
+      "/auth/email/verify",
+      { token },
+    );
     return data.data;
   },
 };
@@ -138,6 +161,21 @@ export const coursesApi = {
     await apiClient.delete(`/courses/${id}`);
   },
 
+  addCoInstructor: async (id: string, stellarAddress: string): Promise<Course> => {
+    const { data } = await apiClient.post<ApiResponse<Course>>(
+      `/courses/${id}/co-instructors`,
+      { stellarAddress },
+    );
+    return data.data;
+  },
+
+  removeCoInstructor: async (id: string, stellarAddress: string): Promise<Course> => {
+    const { data } = await apiClient.delete<ApiResponse<Course>>(
+      `/courses/${id}/co-instructors/${encodeURIComponent(stellarAddress)}`,
+    );
+    return data.data;
+  },
+
   submitForReview: async (id: string, txHash?: string): Promise<Course> => {
     const { data } = await apiClient.post<ApiResponse<Course>>(
       `/courses/${id}/submit`,
@@ -169,6 +207,7 @@ export const enrollmentsApi = {
     courseId: string;
     txHash: string;
     amountPaid: number;
+    referralCode?: string;
   }): Promise<Enrollment> => {
     const { data } = await apiClient.post<ApiResponse<Enrollment>>(
       "/enrollments",
@@ -203,6 +242,19 @@ export const enrollmentsApi = {
     } catch {
       return false;
     }
+  },
+};
+
+// ----------------------------------------------------------
+// Enrollment codes (gift / access codes redeemed by students)
+// ----------------------------------------------------------
+export const enrollmentCodesApi = {
+  redeem: async (code: string): Promise<Enrollment> => {
+    const { data } = await apiClient.post<ApiResponse<Enrollment>>(
+      "/enrollment-codes/redeem",
+      { code },
+    );
+    return data.data;
   },
 };
 
@@ -454,6 +506,85 @@ export const announcementsApi = {
 };
 
 // ----------------------------------------------------------
+// Instructor learning paths (curriculum builder)
+// Falls back to localStorage until the backend endpoints exist.
+// ----------------------------------------------------------
+export const learningPathsApi = {
+  list: async (): Promise<LearningPath[]> => {
+    try {
+      const { data } = await apiClient.get<ApiResponse<LearningPath[]>>(
+        "/users/me/learning-paths",
+      );
+      return data.data;
+    } catch {
+      return readStorage<LearningPath[]>(LEARNING_PATHS_STORAGE_KEY, []);
+    }
+  },
+
+  create: async (payload: {
+    title: string;
+    description?: string | null;
+    courseIds: string[];
+  }): Promise<LearningPath> => {
+    try {
+      const { data } = await apiClient.post<ApiResponse<LearningPath>>(
+        "/users/me/learning-paths",
+        payload,
+      );
+      return data.data;
+    } catch {
+      const now = new Date().toISOString();
+      const path: LearningPath = {
+        id: `learning-path-${Date.now()}`,
+        title: payload.title,
+        description: payload.description ?? null,
+        courseIds: payload.courseIds,
+        createdAt: now,
+        updatedAt: now,
+      };
+      const stored = readStorage<LearningPath[]>(LEARNING_PATHS_STORAGE_KEY, []);
+      writeStorage(LEARNING_PATHS_STORAGE_KEY, [path, ...stored]);
+      return path;
+    }
+  },
+
+  update: async (
+    id: string,
+    payload: Partial<Pick<LearningPath, "title" | "description" | "courseIds">>,
+  ): Promise<LearningPath> => {
+    try {
+      const { data } = await apiClient.patch<ApiResponse<LearningPath>>(
+        `/users/me/learning-paths/${id}`,
+        payload,
+      );
+      return data.data;
+    } catch {
+      const stored = readStorage<LearningPath[]>(LEARNING_PATHS_STORAGE_KEY, []);
+      const current = stored.find((item) => item.id === id);
+      if (!current) throw new Error("Learning path not found");
+      const updated = { ...current, ...payload, updatedAt: new Date().toISOString() };
+      writeStorage(
+        LEARNING_PATHS_STORAGE_KEY,
+        stored.map((item) => (item.id === id ? updated : item)),
+      );
+      return updated;
+    }
+  },
+
+  remove: async (id: string): Promise<void> => {
+    try {
+      await apiClient.delete(`/users/me/learning-paths/${id}`);
+    } catch {
+      const stored = readStorage<LearningPath[]>(LEARNING_PATHS_STORAGE_KEY, []);
+      writeStorage(
+        LEARNING_PATHS_STORAGE_KEY,
+        stored.filter((item) => item.id !== id),
+      );
+    }
+  },
+};
+
+// ----------------------------------------------------------
 // Notifications
 // ----------------------------------------------------------
 export const notificationsApi = {
@@ -526,6 +657,7 @@ export const usersApi = {
     name?: string;
     email?: string;
     bio?: string;
+    skills?: string[];
   }) => {
     const { data } = await apiClient.patch<ApiResponse<User>>(
       "/users/me",

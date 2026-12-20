@@ -35,6 +35,12 @@ export interface QuizQuestion {
   explanation?: string;
 }
 
+/** A skill tag on a student's profile and how many peers have endorsed it */
+export interface UserSkill {
+  name: string;
+  endorsementCount: number;
+}
+
 export interface User {
   id: string;
   stellarAddress: string;
@@ -45,6 +51,7 @@ export interface User {
   role: UserRole;
   isVerified: boolean;
   createdAt: string;
+  skills?: UserSkill[];
 }
 
 /** Available quality levels for a lesson's video */
@@ -83,6 +90,13 @@ export interface CourseModule {
   lessons: Lesson[];
 }
 
+/** An instructor who shares teaching duties on a course, besides its primary instructor. */
+export interface CourseCoInstructor {
+  stellarAddress: string;
+  name: string | null;
+  avatarUrl: string | null;
+}
+
 export interface Course {
   id: string;
   instructorAddress: string;
@@ -111,10 +125,14 @@ export interface Course {
     avatarUrl: string | null;
     bio?: string | null;
   };
+  /** Co-instructors besides the primary `instructor`. Absent or empty when there are none. */
+  coInstructors?: CourseCoInstructor[];
   modules: CourseModule[];
   _count: { enrollments: number };
   rating?: number;
   reviewCount?: number;
+  testimonials?: CourseTestimonial[];
+  prerequisites?: CoursePrerequisite[];
   originalPrice?: number;
   badge?: "bestseller" | "new" | "hot";
 }
@@ -253,6 +271,8 @@ export interface Review {
   helpfulVotes: number;
   /** Whether the current viewer has voted this helpful */
   viewerVoted?: boolean;
+  /** Whether the current viewer authored this review — powers the edit form */
+  isViewerAuthor?: boolean;
   /** Optional instructor reply nested under this review */
   instructorReply?: InstructorReply;
 }
@@ -321,6 +341,18 @@ export interface BundleSummary {
   bundlePrice: number;
   totalValue: number;
   courseCount: number;
+}
+
+// ── Learning paths ───────────────────────────────────────────────────────
+
+export interface LearningPath {
+  id: string;
+  title: string;
+  description: string | null;
+  /** Ordered course ids; the array order is the recommended learning sequence. */
+  courseIds: string[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ── Gift ─────────────────────────────────────────────────────────────────
